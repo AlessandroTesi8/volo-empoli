@@ -1,40 +1,66 @@
-// Volo su Empoli: un aereo arcade sopra i Photorealistic 3D Tiles di Google, trasmessi da Cesium ion.
-// Posizioni in metri (est, nord, alto) da Piazza Farinata: l'alto è la quota vera, 0 al suolo di Empoli, anche lontano.
+// Volo su Empoli (e su Zurigo e Zugo): un aereo arcade sopra i Photorealistic 3D Tiles di Google, trasmessi da Cesium ion.
+// Posizioni in metri (est, nord, alto) dal centro della zona: l'alto è la quota vera, 0 al suolo di Empoli o al lago di Zurigo.
 // Il disegno usa un piano tangente che si sposta con chi gioca, così la curvatura terrestre non conta.
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
-const HOME = [10.94583, 43.71961], GROUND = 73, LIMIT = 65000, CEIL = 3500, MACH = 340;
-const KX = 80582.95, KY = 111106.77; // metri per grado alla latitudine di Empoli, come in data/minimap.py
+const CEIL = 3500, MACH = 340;
 const SEA = -26; // livello del mare rispetto a Empoli
 // velocità in m/s; turn e climb: quanto stringe e quanto rallenta in salita; back e high: camera
 const CRAFTS = {
   elica: { cruise: 42, fast: 72, slow: 25, turn: 15, bank: 1.02, climb: 14, pull: 1.1, back: 19, high: 5.5, eye: [1.2, 1.35], tail: 5 },
   caccia: { cruise: 100, fast: 355, slow: 60, turn: 40, bank: 1.15, climb: 30, pull: 0.7, back: 25, high: 6.5, eye: [6.2, 1.2], tail: 9 }
 };
-// nomi che si vedono in volo: longitudine, latitudine, quota dell'etichetta
-const TOWNS = [['Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Cerreto Guidi', 10.87901, 43.75892, 235], ['Montespertoli', 11.07525, 43.64367, 355], ['Faltognano', 10.95096, 43.79516, 340],
-  ['Firenze', 11.2558, 43.7731, 200], ['Fiesole', 11.29307, 43.80667, 400], ['Prato', 11.0982, 43.8803, 200], ['Pistoia', 10.9179, 43.9333, 200], ['Lucca', 10.506, 43.8434, 150], ['Pisa', 10.3966, 43.723, 150],
-  ['Viareggio', 10.2465, 43.8685, 120], ['Livorno', 10.3086, 43.5508, 130], ['Siena', 11.3311, 43.3182, 440], ['Volterra', 10.8596, 43.4021, 630], ['San Gimignano', 11.0437, 43.4674, 430], ['Abetone', 10.6645, 44.1445, 1520], ['Alpi Apuane', 10.32411, 44.03446, 1950]];
-// partenze del menu: il punto da raggiungere e la quota; si arriva da est, col sole davanti
-const FROM = [['Firenze', 11.2566, 43.7731, 230], ['Viareggio', 10.2445, 43.8695, 130], ['Pisa', 10.3966, 43.723, 160], ['Siena', 11.3311, 43.3182, 480], ['Lucca', 10.506, 43.8434, 170], ['Livorno', 10.3029, 43.5521, 150], ['San Gimignano', 11.0437, 43.4674, 450], ['Volterra', 10.8596, 43.4021, 640], ['Abetone', 10.6645, 44.1445, 1700], ['Alpi Apuane', 10.32411, 44.03446, 2050]];
+// zone di volo. home: origine dei metri; kx e ky: metri per grado a quella latitudine, come in data/minimap.py e data/zurigo.py; ground: quota ellissoidica dello zero
+// towns: nomi in volo (longitudine, latitudine, quota dell'etichetta), il primo è il centro e i «small» che seguono si vedono solo da vicino
+// from: partenze del menu, il punto da raggiungere e la quota; si arriva da est, col sole davanti. places: luoghi da riconoscere e visitare
+const ZONES = {
+  toscana: {
+    label: 'Toscana', title: 'Volo su Empoli', home: [10.94583, 43.71961], kx: 80582.95, ky: 111106.77, ground: 73, limit: 65000, low: SEA, half: 70000, maps: 'mappa/', water: 'mare.json', wet: 'mare', hours: ['16:15', '17:35'], small: 5,
+    centers: [['mappa-centro.webp', -1600, 1600]],
+    intro: 'Vola sopra Empoli e mezza Toscana: Firenze, Siena, Pisa, il mare di Viareggio, le Apuane e l\'Abetone. La mappa indica i luoghi più vicini: buttati col paracadute e visitali a piedi.',
+    towns: [['Empoli', 10.94583, 43.71961], ['Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Cerreto Guidi', 10.87901, 43.75892, 235], ['Montespertoli', 11.07525, 43.64367, 355], ['Faltognano', 10.95096, 43.79516, 340],
+      ['Firenze', 11.2558, 43.7731, 200], ['Fiesole', 11.29307, 43.80667, 400], ['Prato', 11.0982, 43.8803, 200], ['Pistoia', 10.9179, 43.9333, 200], ['Lucca', 10.506, 43.8434, 150], ['Pisa', 10.3966, 43.723, 150],
+      ['Viareggio', 10.2465, 43.8685, 120], ['Livorno', 10.3086, 43.5508, 130], ['Siena', 11.3311, 43.3182, 440], ['Volterra', 10.8596, 43.4021, 630], ['San Gimignano', 11.0437, 43.4674, 430], ['Abetone', 10.6645, 44.1445, 1520], ['Alpi Apuane', 10.32411, 44.03446, 1950]],
+    from: [['Empoli', 10.94583, 43.71961, 130], ['Firenze', 11.2566, 43.7731, 230], ['Viareggio', 10.2445, 43.8695, 130], ['Pisa', 10.3966, 43.723, 160], ['Siena', 11.3311, 43.3182, 480], ['Lucca', 10.506, 43.8434, 170], ['Livorno', 10.3029, 43.5521, 150], ['San Gimignano', 11.0437, 43.4674, 450], ['Volterra', 10.8596, 43.4021, 640], ['Abetone', 10.6645, 44.1445, 1700], ['Alpi Apuane', 10.32411, 44.03446, 2050]],
+    places: [['Piazza Farinata', 10.94583, 43.71961], ['Collegiata', 10.94638, 43.71969], ['Palazzo Pretorio', 10.9462, 43.71934], ['Palazzo Ghibellino', 10.94552, 43.71943], ['Piazza della Vittoria', 10.94914, 43.71992],
+      ['Madonna del Pozzo', 10.94908, 43.71946], ['Piazza del Popolo', 10.94769, 43.71868], ['Santo Stefano', 10.94681, 43.71871], ['Largo della Resistenza', 10.9455, 43.71833], ['Porta Pisana', 10.94459, 43.71956],
+      ['Museo del Vetro', 10.94769, 43.72075], ['Stazione', 10.94923, 43.71587], ['Piazza Guido Guerra', 10.9476, 43.72232], ['Stadio Castellani', 10.95476, 43.72649], ['Ospedale', 10.93363, 43.72246], ['Serravalle', 10.96081, 43.73181], ['Pontorme', 10.96294, 43.72212], ['Sovigliana', 10.93782, 43.72843],
+      ['Castello di Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Museo della Ceramica', 11.02289, 43.7348],
+      ['Villa Medicea', 10.87919, 43.75864], ['Santa Liberata', 10.87327, 43.76033], ['Stabbia', 10.83107, 43.78521], ['Lazzeretto', 10.86064, 43.78316], ['Bassa', 10.87394, 43.72343], ['Gavena', 10.85321, 43.72392],
+      ['Montespertoli', 11.07525, 43.64367], ['Castello Sonnino', 11.08143, 43.64591], ['San Pietro in Mercato', 11.07326, 43.63085], ['Castello di Montegufoni', 11.08969, 43.67023], ['Castello di Poppiano', 11.1133, 43.64996],
+      ['Montagnana', 11.1046, 43.67274], ['Baccaiano', 11.08454, 43.66448], ['Rocca di Castiglioni', 11.07719, 43.68875], ['Botinaccio', 11.02229, 43.69217], ['Ortimino', 11.02, 43.63489], ['Tresanti', 11.04675, 43.60552], ['Lucardo', 11.11856, 43.60022],
+      ['BirrErcole', 10.94812, 43.72256], ['Circolino Santa Maria', 10.92885, 43.71952], ['Circolino Faltognano', 10.94372, 43.79639], ['Leccio di Faltognano', 10.95237, 43.79698], ['Macelleria Panchetti', 11.07786, 43.64383],
+      ['Duomo di Firenze', 11.25657, 43.7731], ['Palazzo Vecchio', 11.25614, 43.76914], ['Ponte Vecchio', 11.25316, 43.76803], ['Piazzale Michelangelo', 11.26499, 43.76283], ['Santa Croce', 11.26302, 43.76837], ['Palazzo Pitti', 11.25026, 43.76528], ['Santa Maria Novella', 11.24799, 43.77636], ['Stadio Franchi', 11.28282, 43.78088], ['Certosa del Galluzzo', 11.22119, 43.73156], ['Fiesole', 11.29307, 43.80667],
+      ['Torre di Pisa', 10.39663, 43.72302], ['Piazza dei Cavalieri', 10.40009, 43.71946], ['Pisa Centrale', 10.39834, 43.70846], ['Marina di Pisa', 10.27277, 43.67242], ['Pontedera', 10.63549, 43.66345],
+      ['Piazza Mazzini, Viareggio', 10.24246, 43.87083], ['Cittadella del Carnevale', 10.24638, 43.893], ['Torre Matilde', 10.25375, 43.86631], ['Torre del Lago Puccini', 10.29122, 43.82806], ['Pontile di Forte dei Marmi', 10.16499, 43.95653], ['Camaiore', 10.30396, 43.93806],
+      ['Piazza del Campo', 11.3311, 43.31822], ['Duomo di Siena', 11.32909, 43.31779], ['Monteriggioni', 11.22359, 43.38998], ['Greve in Chianti', 11.31688, 43.58232], ['Certaldo Alto', 11.04289, 43.54889], ['San Gimignano', 11.04373, 43.46738], ['Volterra', 10.85956, 43.40208], ['Castelfiorentino', 10.97125, 43.60561], ['San Miniato', 10.85009, 43.67975], ['Fucecchio', 10.8082, 43.7292],
+      ['Torre Guinigi', 10.50699, 43.84372], ["Piazza dell'Anfiteatro", 10.50614, 43.84534], ['Duomo di Pistoia', 10.9179, 43.93333], ["Castello dell'Imperatore", 11.09819, 43.87893], ['Montecatini Alto', 10.78948, 43.89643], ['Collodi', 10.65324, 43.90028], ['Ponte del Diavolo', 10.55163, 43.98565], ['Barga', 10.48426, 44.07392],
+      ['Fortezza Vecchia', 10.30286, 43.55207], ['Terrazza Mascagni', 10.29998, 43.53453],
+      ['Abetone', 10.66446, 44.1445], ['Monte Cimone', 10.69888, 44.19377], ['Corno alle Scale', 10.83019, 44.11954], ['Pania della Croce', 10.32411, 44.03446], ['Monte Serra', 10.55342, 43.75104], ['Monte Falterona', 11.69664, 43.87362], ['Croce del Pratomagno', 11.64676, 43.65492], ['Mugello, autodromo', 11.37236, 43.99938], ['Lago di Bilancino', 11.25143, 43.98273]]
+  },
+  svizzera: {
+    label: 'Zurigo e Zugo', title: 'Volo su Zurigo e Zugo', home: [8.6, 47.33], kx: 75586.45, ky: 111177.28, ground: 453, limit: 45000, low: -110, half: 52500, maps: 'zurigo/', water: 'zurigo/laghi.json', wet: 'lago', hours: ['16:30', '18:00'], small: 5,
+    centers: [['zurigo/centro-zurigo.webp', -6007, 6236], ['zurigo/centro-zugo.webp', -7987, -16188]],
+    intro: 'Vola sopra i cantoni di Zurigo e Zugo: i laghi, l\'Uetliberg, lo Zugerberg, Winterthur, il Rigi e le cascate del Reno. La mappa indica i luoghi più vicini: buttati col paracadute e visitali a piedi.',
+    towns: [['Zurigo', 8.5417, 47.3717, 160], ['Baar', 8.52287, 47.19517, 150], ['Cham', 8.45748, 47.17827, 130], ['Rotkreuz', 8.43067, 47.14163, 150], ['Horgen', 8.59689, 47.26146, 130], ['Küsnacht', 8.58056, 47.31912, 130],
+      ['Zugo', 8.51515, 47.16611, 140], ['Winterthur', 8.7287, 47.49898, 160], ['Uster', 8.7179, 47.34548, 180], ['Rapperswil', 8.81578, 47.22732, 130], ['Uetliberg', 8.49125, 47.34955, 580], ['Aeroporto', 8.5623, 47.4504, 150], ['Rigi', 8.48456, 47.05521, 1480], ['Lucerna', 8.30771, 47.05183, 150], ['Einsiedeln', 8.75234, 47.12678, 600], ['Cascate del Reno', 8.61487, 47.67836, 120]],
+    from: [['Zurigo', 8.5417, 47.3717, 170], ['Zugo', 8.51515, 47.16611, 250], ['Winterthur', 8.7287, 47.49898, 200], ['Aeroporto di Zurigo', 8.5623, 47.4504, 200], ['Uetliberg', 8.49125, 47.34955, 600], ['Rapperswil', 8.81578, 47.22732, 150], ['Rigi', 8.48456, 47.05521, 1560], ['Lucerna', 8.30771, 47.05183, 190], ['Cascate del Reno', 8.61487, 47.67836, 200]],
+    places: [['Grossmünster', 8.54391, 47.37012], ['Fraumünster', 8.5412, 47.36972], ['Stazione centrale di Zurigo', 8.53936, 47.3781], ['ETH', 8.54781, 47.37643], ['Paradeplatz', 8.53883, 47.36966], ['Lindenhof', 8.54083, 47.37305], ['Opera di Zurigo', 8.54685, 47.36495], ['Bürkliplatz', 8.54135, 47.36647],
+      ['Museo nazionale', 8.5407, 47.37924], ['Kunsthaus', 8.54798, 47.37022], ['Europaallee', 8.53371, 47.37862], ['Stadelhofen', 8.54839, 47.36656], ['Stazione Enge', 8.53145, 47.3644], ['Prime Tower', 8.51727, 47.38609], ['Technopark', 8.51591, 47.38984], ['Stadio Letzigrund', 8.50374, 47.38282], ['Zoo di Zurigo', 8.5776, 47.38691],
+      ['Giardino cinese', 8.55291, 47.35437], ['Rote Fabrik', 8.53647, 47.34328], ['Uetliberg', 8.49125, 47.34955], ['Hallenstadion', 8.55169, 47.41143], ['Aeroporto di Zurigo', 8.5623, 47.4504],
+      ['Dietikon', 8.40518, 47.40479], ['Bülach', 8.53655, 47.52377], ['Castello di Regensberg', 8.43831, 47.48309], ['Aerodromo di Dübendorf', 8.6378, 47.40083], ['Castello di Uster', 8.7179, 47.34548], ['Castello di Greifensee', 8.67561, 47.36505], ['Pfäffikon', 8.78198, 47.36558], ['Bachtel', 8.88636, 47.29488],
+      ['Winterthur', 8.7287, 47.49898], ['Technorama', 8.76441, 47.51394], ['Castello di Kyburg', 8.74372, 47.45833], ['Abbazia di Rheinau', 8.60693, 47.64256], ['Cascate del Reno', 8.61487, 47.67836], ['Munot, Sciaffusa', 8.63989, 47.69689],
+      ['Thalwil', 8.56484, 47.29601], ['Horgen', 8.59689, 47.26146], ['Wädenswil', 8.67519, 47.2293], ['Küsnacht', 8.58056, 47.31912], ['Meilen', 8.6442, 47.26965], ['Castello di Rapperswil', 8.81578, 47.22732], ['Affoltern am Albis', 8.4468, 47.27617], ['Passo Albis', 8.52114, 47.27601],
+      ['Zytturm', 8.51515, 47.16611], ['Landsgemeindeplatz', 8.51485, 47.16697], ['Stazione di Zugo', 8.51513, 47.17378], ['Bossard Arena', 8.50767, 47.17685], ['Zugerberg', 8.53378, 47.14376], ['Baar', 8.52287, 47.19517], ['Grotte Höllgrotten', 8.55789, 47.18892],
+      ['Castello St. Andreas, Cham', 8.46633, 47.17872], ['Cham', 8.45748, 47.17827], ['Rotkreuz', 8.43067, 47.14163], ['Steinhausen', 8.47825, 47.19447], ['Hünenberg', 8.42596, 47.17518], ['Menzingen', 8.58993, 47.17829], ['Unterägeri', 8.58448, 47.13741], ['Oberägeri', 8.61327, 47.13474], ['Walchwil', 8.51685, 47.0987], ['Castello di Buonas', 8.47044, 47.14053],
+      ['Abbazia di Einsiedeln', 8.75234, 47.12678], ['Ponte della Cappella, Lucerna', 8.30771, 47.05183], ['Stazione di Lucerna', 8.31113, 47.04958], ['Rigi Kulm', 8.48456, 47.05521]]
+  }
+};
+const FROM = Object.values(ZONES).flatMap(zone => zone.from.map(([name, ...at]) => ({ name, at, zone }))), pick = n => FROM.find(f => f.name.toLowerCase() === n?.toLowerCase());
+// partenza: Empoli, quella del menu o quella nell'indirizzo (?da=Zugo)
+const EMPOLI = FROM[0], START = [10.9515, 43.7118, 130], EVENING = [10.9563, 43.7168, 120]; // al tramonto si parte da est, verso il sole
+let from = pick(q.get('da')) || EMPOLI, zone = from.zone;
 // codice del sito su GoatCounter (la parte prima di .goatcounter.com); vuoto = nessun conteggio
 const STATS = 'aletesi8';
-const START = [10.9515, 43.7118, 130], EVENING = [10.9563, 43.7168, 120]; // al tramonto si parte da est, verso il sole
-// a piedi si riconoscono questi luoghi
-const PLACES = [['Piazza Farinata', 10.94583, 43.71961], ['Collegiata', 10.94638, 43.71969], ['Palazzo Pretorio', 10.9462, 43.71934], ['Palazzo Ghibellino', 10.94552, 43.71943], ['Piazza della Vittoria', 10.94914, 43.71992],
-  ['Madonna del Pozzo', 10.94908, 43.71946], ['Piazza del Popolo', 10.94769, 43.71868], ['Santo Stefano', 10.94681, 43.71871], ['Largo della Resistenza', 10.9455, 43.71833], ['Porta Pisana', 10.94459, 43.71956],
-  ['Museo del Vetro', 10.94769, 43.72075], ['Stazione', 10.94923, 43.71587], ['Piazza Guido Guerra', 10.9476, 43.72232], ['Stadio Castellani', 10.95476, 43.72649], ['Ospedale', 10.93363, 43.72246], ['Serravalle', 10.96081, 43.73181], ['Pontorme', 10.96294, 43.72212], ['Sovigliana', 10.93782, 43.72843],
-  ['Castello di Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Museo della Ceramica', 11.02289, 43.7348],
-  ['Villa Medicea', 10.87919, 43.75864], ['Santa Liberata', 10.87327, 43.76033], ['Stabbia', 10.83107, 43.78521], ['Lazzeretto', 10.86064, 43.78316], ['Bassa', 10.87394, 43.72343], ['Gavena', 10.85321, 43.72392],
-  ['Montespertoli', 11.07525, 43.64367], ['Castello Sonnino', 11.08143, 43.64591], ['San Pietro in Mercato', 11.07326, 43.63085], ['Castello di Montegufoni', 11.08969, 43.67023], ['Castello di Poppiano', 11.1133, 43.64996],
-  ['Montagnana', 11.1046, 43.67274], ['Baccaiano', 11.08454, 43.66448], ['Rocca di Castiglioni', 11.07719, 43.68875], ['Botinaccio', 11.02229, 43.69217], ['Ortimino', 11.02, 43.63489], ['Tresanti', 11.04675, 43.60552], ['Lucardo', 11.11856, 43.60022],
-  ['BirrErcole', 10.94812, 43.72256], ['Circolino Santa Maria', 10.92885, 43.71952], ['Circolino Faltognano', 10.94372, 43.79639], ['Leccio di Faltognano', 10.95237, 43.79698], ['Macelleria Panchetti', 11.07786, 43.64383],
-  ['Duomo di Firenze', 11.25657, 43.7731], ['Palazzo Vecchio', 11.25614, 43.76914], ['Ponte Vecchio', 11.25316, 43.76803], ['Piazzale Michelangelo', 11.26499, 43.76283], ['Santa Croce', 11.26302, 43.76837], ['Palazzo Pitti', 11.25026, 43.76528], ['Santa Maria Novella', 11.24799, 43.77636], ['Stadio Franchi', 11.28282, 43.78088], ['Certosa del Galluzzo', 11.22119, 43.73156], ['Fiesole', 11.29307, 43.80667],
-  ['Torre di Pisa', 10.39663, 43.72302], ['Piazza dei Cavalieri', 10.40009, 43.71946], ['Pisa Centrale', 10.39834, 43.70846], ['Marina di Pisa', 10.27277, 43.67242], ['Pontedera', 10.63549, 43.66345],
-  ['Piazza Mazzini, Viareggio', 10.24246, 43.87083], ['Cittadella del Carnevale', 10.24638, 43.893], ['Torre Matilde', 10.25375, 43.86631], ['Torre del Lago Puccini', 10.29122, 43.82806], ['Pontile di Forte dei Marmi', 10.16499, 43.95653], ['Camaiore', 10.30396, 43.93806],
-  ['Piazza del Campo', 11.3311, 43.31822], ['Duomo di Siena', 11.32909, 43.31779], ['Monteriggioni', 11.22359, 43.38998], ['Greve in Chianti', 11.31688, 43.58232], ['Certaldo Alto', 11.04289, 43.54889], ['San Gimignano', 11.04373, 43.46738], ['Volterra', 10.85956, 43.40208], ['Castelfiorentino', 10.97125, 43.60561], ['San Miniato', 10.85009, 43.67975], ['Fucecchio', 10.8082, 43.7292],
-  ['Torre Guinigi', 10.50699, 43.84372], ["Piazza dell'Anfiteatro", 10.50614, 43.84534], ['Duomo di Pistoia', 10.9179, 43.93333], ["Castello dell'Imperatore", 11.09819, 43.87893], ['Montecatini Alto', 10.78948, 43.89643], ['Collodi', 10.65324, 43.90028], ['Ponte del Diavolo', 10.55163, 43.98565], ['Barga', 10.48426, 44.07392],
-  ['Fortezza Vecchia', 10.30286, 43.55207], ['Terrazza Mascagni', 10.29998, 43.53453],
-  ['Abetone', 10.66446, 44.1445], ['Monte Cimone', 10.69888, 44.19377], ['Corno alle Scale', 10.83019, 44.11954], ['Pania della Croce', 10.32411, 44.03446], ['Monte Serra', 10.55342, 43.75104], ['Monte Falterona', 11.69664, 43.87362], ['Croce del Pratomagno', 11.64676, 43.65492], ['Mugello, autodromo', 11.37236, 43.99938], ['Lago di Bilancino', 11.25143, 43.98273]];
 const COARSE = matchMedia('(pointer: coarse)').matches, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), ease = (r, dt) => 1 - Math.exp(-r * dt);
 const say = (title, text) => { $('title').textContent = title; $('text').textContent = text; $('panel').hidden = false; };
@@ -74,34 +100,44 @@ async function init() {
   scene.screenSpaceCameraController.enableInputs = false;
   scene.sun = new C.Sun();
   viewer.clock.shouldAnimate = false;
-  const enu = new C.Matrix4(), lonlat = (x, y) => [HOME[0] + x / KX, HOME[1] + y / KY];
+  const enu = new C.Matrix4(), lonlat = (x, y, a = zone) => [a.home[0] + x / a.kx, a.home[1] + y / a.ky];
   // il piano tangente segue chi gioca: si rifà a ogni fotogramma
   function anchor(p) {
-    C.Transforms.eastNorthUpToFixedFrame(V.fromDegrees(...lonlat(p.x, p.y), GROUND), undefined, enu);
+    C.Transforms.eastNorthUpToFixedFrame(V.fromDegrees(...lonlat(p.x, p.y), zone.ground), undefined, enu);
     C.Matrix4.multiplyByTranslation(enu, new V(-p.x, -p.y, 0), enu);
   }
   anchor(V.ZERO);
   const world = (p, out) => C.Matrix4.multiplyByPoint(enu, p, out || new V()), dir = (v, out) => C.Matrix4.multiplyByPointAsVector(enu, v, out || new V());
-  const local = (lon, lat, h) => new V((lon - HOME[0]) * KX, (lat - HOME[1]) * KY, h);
+  const local = (lon, lat, h) => new V((lon - zone.home[0]) * zone.kx, (lat - zone.home[1]) * zone.ky, h);
 
   const tiles = await C.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true }, { showCreditsOnScreen: true, maximumScreenSpaceError: 16, enableCollision: false, cacheBytes: (COARSE ? 256 : 1536) * 2 ** 20, maximumCacheOverflowBytes: (COARSE ? 192 : 1024) * 2 ** 20 });
   scene.primitives.add(tiles);
-  // ---- mare: Google al largo mostra il fondale, quindi l'acqua si aggiunge a parte ----
-  const waters = (await fetch('mare.json').then(r => r.ok ? r.json() : [], () => [])).map(rings => ({ rings, max: Math.max(...rings[0].map(p => p[0])) }));
-  const sea = (x, y) => waters.some(({ rings, max }) => {
-    if (x > max) return false;
-    let odd = false;
-    for (const b of rings) for (let i = 0, j = b.length - 1; i < b.length; j = i++) if ((b[j][1] > y) !== (b[i][1] > y) && x < b[j][0] + (b[i][0] - b[j][0]) * (y - b[j][1]) / (b[i][1] - b[j][1])) odd = !odd;
-    return odd;
-  });
-  if (waters.length) {
-    const ring = b => b.map(([x, y]) => V.fromDegrees(...lonlat(x, y)));
-    scene.primitives.add(new C.Primitive({
-      asynchronous: true, shadows: C.ShadowMode.DISABLED,
-      geometryInstances: waters.map(({ rings: [b, ...holes] }) => new C.GeometryInstance({ geometry: new C.PolygonGeometry({ polygonHierarchy: new C.PolygonHierarchy(ring(b), holes.map(h => new C.PolygonHierarchy(ring(h)))), height: GROUND + SEA, granularity: C.Math.toRadians(0.03), vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) })),
+  // ---- acqua: specchi con la loro quota. Google al largo mostra il fondale, quindi il mare si disegna a parte; i laghi si vedono già bene ----
+  async function flood(a) {
+    if (a.waters) return;
+    a.waters = [];
+    const got = await fetch(a.water).then(r => r.ok ? r.json() : [], () => []);
+    a.waters = got.map(w => w.rings ? w : { z: SEA, rings: w }).map(w => { const xs = w.rings[0].map(p => p[0]), ys = w.rings[0].map(p => p[1]); return { ...w, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; });
+    if (a !== ZONES.toscana || !got.length) return;
+    const ring = b => b.map(([x, y]) => V.fromDegrees(...lonlat(x, y, a)));
+    a.surface = scene.primitives.add(new C.Primitive({
+      asynchronous: true, shadows: C.ShadowMode.DISABLED, show: zone === a,
+      geometryInstances: got.map(([b, ...holes]) => new C.GeometryInstance({ geometry: new C.PolygonGeometry({ polygonHierarchy: new C.PolygonHierarchy(ring(b), holes.map(h => new C.PolygonHierarchy(ring(h)))), height: a.ground + SEA, granularity: C.Math.toRadians(0.03), vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) })),
       appearance: new C.EllipsoidSurfaceAppearance({ aboveGround: true, translucent: false, material: new C.Material({ fabric: { type: 'Water', uniforms: { normalMap: C.buildModuleUrl('Assets/Textures/waterNormals.jpg'), baseWaterColor: C.Color.fromCssColorString('#2f6273'), blendColor: C.Color.fromCssColorString('#2f6273'), frequency: 9000, animationSpeed: 0.02, amplitude: 4, specularIntensity: 0.4 } } }) })
     }));
   }
+  // quota dell'acqua in un punto, null all'asciutto
+  function pool(x, y) {
+    for (const { z, rings, box } of zone.waters) {
+      if (x < box[0] || y < box[1] || x > box[2] || y > box[3]) continue;
+      let odd = false;
+      for (const b of rings) for (let i = 0, j = b.length - 1; i < b.length; j = i++) if ((b[j][1] > y) !== (b[i][1] > y) && x < b[j][0] + (b[i][0] - b[j][0]) * (y - b[j][1]) / (b[i][1] - b[j][1])) odd = !odd;
+      if (odd) return z;
+    }
+    return null;
+  }
+  const sea = (x, y) => pool(x, y) !== null;
+  await flood(zone);
   // ---- luce: ora del giorno, ombre, raggi di sole ----
   const keep = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
   const mood = { dusk: keep.get('volo-ora', 'tramonto') === 'tramonto', high: keep.get('volo-effetti', COARSE ? 'leggeri' : 'alti') === 'alti' };
@@ -172,7 +208,7 @@ async function init() {
     uniforms: { full: () => mood.high ? 1 : 0, prop: () => kind === 'elica' ? 1 : 0, jet: () => jet.at, jetF: () => jet.f, jetL: () => jet.l, toSun: () => jet.sun, sun: () => sunUv, power: () => glare, dusk: () => mood.dusk ? 1 : 0, aspect: () => scene.canvas.clientWidth / scene.canvas.clientHeight }
   }));
   function light() {
-    viewer.clock.currentTime = C.JulianDate.fromIso8601(mood.dusk ? '2026-06-21T17:35:00Z' : '2026-06-21T16:15:00Z');
+    viewer.clock.currentTime = C.JulianDate.fromIso8601(`2026-06-21T${zone.hours[+mood.dusk]}:00Z`);
     viewer.shadows = mood.high;
     Object.assign(viewer.shadowMap, { size: 2048, softShadows: true, maximumDistance: 900, darkness: 0.45 });
     tiles.shadows = mood.high ? C.ShadowMode.RECEIVE_ONLY : C.ShadowMode.DISABLED;
@@ -230,19 +266,39 @@ async function init() {
   cone.shadows = fire.shadows = C.ShadowMode.DISABLED;
   cone.show = jetModel.show = propModel.show = false;
   let plane = kind === 'caccia' ? jetModel : propModel;
-  const places = PLACES.map(([name, lon, lat]) => ({ name, p: local(lon, lat, 0) }));
-  // partenza: Empoli, o un'altra città scelta dal menu
-  let from = null;
-  const origin = () => from ? V.add(local(...from.slice(1)), new V(1100, -250, 0), new V()) : local(...(mood.dusk ? EVENING : START)), aimed = () => from ? local(...from.slice(1)) : V.ZERO;
-  for (const f of [['Empoli'], ...FROM]) $('o-from').append(new Option(f[0]));
-  $('o-from').onchange = e => { from = FROM.find(f => f[0] === e.target.value) || null; };
-  const start = origin(), towns = [['Empoli', HOME[0], HOME[1]], ...TOWNS].map(([name, lon, lat, h = 140]) => {
-    const el = document.createElement('div');
-    el.className = 'town';
-    $('hud').append(el);
-    return { name, el, p: local(lon, lat, h), w: V.fromDegrees(lon, lat, GROUND + h) };
-  });
-  const inside = (x, y) => Math.hypot(x, y) < LIMIT;
+  let places, towns;
+  // cambia zona: luoghi, nomi, acqua, luce e titolo
+  function enter() {
+    for (const t of towns || []) t.el.hidden = true;
+    if (ZONES.toscana.surface) ZONES.toscana.surface.show = zone === ZONES.toscana;
+    places = zone.places.map(([name, lon, lat]) => ({ name, p: local(lon, lat, 0) }));
+    towns = zone.shown ??= zone.towns.map(([name, lon, lat, h = 140], i) => {
+      const el = document.createElement('div');
+      el.className = 'town';
+      $('hud').append(el);
+      return { name, el, small: i > 0 && i <= zone.small, p: local(lon, lat, h), w: V.fromDegrees(lon, lat, zone.ground + h) };
+    });
+    light();
+    flood(zone);
+  }
+  const aimed = () => from === EMPOLI ? V.ZERO : local(...from.at), origin = () => from === EMPOLI ? local(...(mood.dusk ? EVENING : START)) : V.add(aimed(), new V(1100, -250, 0), new V());
+  for (const a of Object.values(ZONES)) {
+    const g = document.createElement('optgroup');
+    g.label = a.label;
+    g.append(...a.from.map(f => new Option(f[0])));
+    $('o-from').append(g);
+  }
+  function choose(n) {
+    from = pick(n) || EMPOLI;
+    $('o-from').value = from.name;
+    if (zone !== from.zone) { zone = from.zone; enter(); }
+    if (s.mode === 'menu') { $('title').textContent = zone.title; $('text').textContent = intro(); }
+  }
+  $('o-from').value = from.name;
+  $('o-from').onchange = e => choose(e.target.value);
+  enter();
+  const start = origin();
+  const inside = (x, y) => Math.hypot(x, y) < zone.limit;
   // matrice del modello da avanti e alto (assi Cesium: x avanti, y sinistra, z alto)
   function pose(p, f, up, s = 1, out = new C.Matrix4()) {
     const l = V.normalize(V.cross(up, f, new V()), new V()), u = V.cross(f, l, new V());
@@ -355,7 +411,7 @@ async function init() {
     sound();
     keys.clear();
     Object.assign(s, { crashes: 0, wait: 0, mode: 'fly' });
-    if (from) track(`parti-${from[0]}`);
+    if (from !== EMPOLI) track(`parti-${from.name}`);
     place(origin(), heading(origin(), aimed()));
     ground.clear(); ground.last = undefined; agl = 130;
     man.swim = false;
@@ -376,10 +432,10 @@ async function init() {
     s.was = s.mode;
     s.mode = 'pause';
     say('Pausa', '');
-    buttons('Riprendi', resume, 'Menu', () => { s.mode = 'menu'; $('hud').hidden = true; say('Volo su Empoli', intro()); menu(); });
+    buttons('Riprendi', resume, 'Menu', () => { s.mode = 'menu'; $('hud').hidden = true; say(zone.title, intro()); menu(); });
   }
   function resume() { keys.clear(); s.mode = s.was; $('panel').hidden = true; document.activeElement?.blur(); }
-  const intro = () => 'Vola sopra Empoli e mezza Toscana: Firenze, Siena, Pisa, il mare di Viareggio, le Apuane e l\'Abetone. La mappa indica i luoghi più vicini: buttati col paracadute e visitali a piedi.';
+  const intro = () => zone.intro;
   function crash() {
     s.crashes++;
     s.mode = 'crash';
@@ -415,9 +471,10 @@ async function init() {
   const carto = new C.Cartographic();
   // quota della superficie in un punto; in mare conta l'acqua, non il fondale. null se lì non è ancora caricata
   function top(x, y) {
-    const [lon, lat] = lonlat(x, y), h = tiles.getHeight(C.Cartographic.fromDegrees(lon, lat, 0, carto), scene), z = h === undefined ? null : h - GROUND;
-    if ((z === null || z < SEA) && sea(x, y)) return SEA;
-    return z !== null && z < SEA - 40 ? null : z; // più giù del mare = terreno ancora sgranato
+    const [lon, lat] = lonlat(x, y), h = tiles.getHeight(C.Cartographic.fromDegrees(lon, lat, 0, carto), scene), z = h === undefined ? null : h - zone.ground;
+    // nei laghi conta la superficie di Google, se è già caricata
+    if (z === null || (zone.surface && z < SEA)) { const w = pool(x, y); if (w !== null) return w; }
+    return z !== null && z < zone.low - 40 ? null : z; // più giù del mare = terreno ancora sgranato
   }
   const roof = p => { const z = top(p.x, p.y); return z === null ? null : p.z - z; };
   const view = () => { s.view = 1 - s.view; cam.p = null; };
@@ -449,7 +506,7 @@ async function init() {
   let ghost = null, reach = 1, seen = 0;
   const surf = top;
   // dove poggiano i piedi: in acqua si sta immersi fino alle spalle; moli e barche restano asciutti
-  const DEEP = 1.2, wet = (x, y, g) => g !== null && g < SEA + 0.8 && sea(x, y);
+  const DEEP = 1.2, wet = (x, y, g) => { if (g === null) return false; const w = pool(x, y); return w !== null && g < w + (zone.surface ? 0.8 : 1.5); };
   function feet(x, y) { const g = surf(x, y); return wet(x, y, g) ? g - DEEP : g; }
   // da terra servono dettagli più fini che dall'aereo
   const detail = () => {
@@ -523,15 +580,16 @@ async function init() {
       cam.p = null;
       man.swim = wet(man.p.x, man.p.y, surf(man.p.x, man.p.y));
       const here = near();
-      if (man.swim) { splash(); note('Splash! Sei in mare', 2200); }
+      if (man.swim) { splash(); note(`Splash! Sei nel ${zone.wet}`, 2200); }
       else { ding([392, 523], 0.3); note(here.d < 700 ? `Atterrato: ${here.name}` : `Atterrato a ${far(here.d)} da ${here.name}`, 2200); }
     }
   }
   // tuffo: spruzzi bianchi che ricadono e un fruscio
   const foam = scene.primitives.add(new C.PointPrimitiveCollection()), drops = Array.from({ length: 60 }, () => ({ b: foam.add({ show: false, color: C.Color.WHITE }) }));
-  let foamT = 9;
+  let foamT = 9, foamZ = 0;
   function splash() {
     foamT = 0;
+    foamZ = pool(man.p.x, man.p.y) ?? man.p.z;
     for (const d of drops) { const a = Math.random() * 6.28, k = 1 + Math.random() * 2.5; Object.assign(d, { x: man.p.x, y: man.p.y, vx: Math.sin(a) * k, vy: Math.cos(a) * k, vz: 3 + Math.random() * 5, size: 0.03 + Math.random() * 0.08 }); }
     if (!audio) return;
     const n = audio.ctx.sampleRate, buf = audio.ctx.createBuffer(1, n, n), w = buf.getChannelData(0), src = audio.ctx.createBufferSource(), f = audio.ctx.createBiquadFilter();
@@ -542,8 +600,8 @@ async function init() {
     if (foamT > 1.6) return;
     foamT += dt;
     for (const d of drops) {
-      const z = SEA + d.vz * foamT - 4.9 * foamT * foamT;
-      d.b.show = foamT < 1.6 && z > SEA - 0.3;
+      const z = foamZ + d.vz * foamT - 4.9 * foamT * foamT;
+      d.b.show = foamT < 1.6 && z > foamZ - 0.3;
       if (d.b.show) { d.b.position = world(new V(d.x + d.vx * foamT, d.y + d.vy * foamT, z)); d.b.pixelSize = d.size * innerHeight / Math.max(V.distance(d.b.position, camera.positionWC), 1); d.b.color = C.Color.WHITE.withAlpha(clamp(1.6 - foamT, 0, 0.9)); }
     }
   }
@@ -678,7 +736,7 @@ async function init() {
     // molto sotto la superficie = modello ancora sgranato, non un urto; servono due letture di fila
     s.safe -= dt;
     hits = clear !== null && clear < 1.6 && clear > -12 ? hits + 1 : 0;
-    if (s.safe <= 0 && (hits > 1 || s.p.z < SEA - 40)) return crash();
+    if (s.safe <= 0 && (hits > 1 || s.p.z < zone.low - 40)) return crash();
   }
 
   function shoot(dt) {
@@ -710,9 +768,9 @@ async function init() {
     // al massimo sei nomi, i più vicini, senza sovrapporli fra loro né alla mappa laterale
     const n = $('nav').getBoundingClientRect(), used = [];
     for (const t of towns) t.d = V.distance(me, t.p);
-    // Empoli per prima; i paesi piccoli solo da vicino
+    // il centro della zona per primo; i paesi piccoli solo da vicino
     for (const t of [...towns].sort((a, b) => (b === towns[0]) - (a === towns[0]) || a.d - b.d)) {
-      const show = used.length < 6 && s.mode !== 'walk' && t.d > 1200 && t.d < (towns.indexOf(t) > 0 && towns.indexOf(t) < 6 ? 12000 : 45000) && V.dot(V.subtract(t.w, camera.positionWC, new V()), camera.directionWC) > 0, pt = show && scene.cartesianToCanvasCoordinates(t.w, win);
+      const show = used.length < 6 && s.mode !== 'walk' && t.d > 1200 && t.d < (t.small ? 12000 : 45000) && V.dot(V.subtract(t.w, camera.positionWC, new V()), camera.directionWC) > 0, pt = show && scene.cartesianToCanvasCoordinates(t.w, win);
       const y = pt ? clamp(pt.y, 130, innerHeight - 200) : 0;
       t.el.hidden = !pt || pt.x < 0 || pt.x > innerWidth || (pt.x > n.left - 70 && pt.x < n.right + 70 && y < n.bottom + 34) || used.some(([a, b]) => Math.abs(a - pt.x) < 170 && Math.abs(b - y) < 30);
       if (t.el.hidden) continue;
@@ -722,12 +780,12 @@ async function init() {
   }
 
   // ---- mappa laterale: gira con chi gioca, la direzione di marcia è in alto ----
-  const photo = (src, x, y, size) => { const img = new Image(); img.src = src; return { img, x, y, size }; }, middle = photo('mappa-centro.webp', -1600, 1600, 3200);
-  // riquadri della mappa (vedi data/minimap.py): si scaricano solo quelli vicini e si tengono gli ultimi nove
-  const HALF = 70000, SIDE = 17500, sheets = new Map();
+  const photo = (src, x, y, size) => { const img = new Image(); img.src = src; return { img, x, y, size }; };
+  // riquadri della mappa (vedi data/minimap.py e data/zurigo.py): si scaricano solo quelli vicini e si tengono gli ultimi nove
+  const SIDE = 17500, sheets = new Map();
   function sheet(r, c) {
-    const k = `${r}-${c}`, x = -HALF + c * SIDE, y = HALF - r * SIDE;
-    const got = sheets.get(k) || (Math.hypot(clamp(0, x, x + SIDE), clamp(0, y - SIDE, y)) < 67000 ? photo(`mappa/${k}.webp`, x, y, SIDE) : null);
+    const k = `${zone.maps}${r}-${c}.webp`, x = -zone.half + c * SIDE, y = zone.half - r * SIDE;
+    const got = sheets.get(k) || (Math.hypot(clamp(0, x, x + SIDE), clamp(0, y - SIDE, y)) < zone.limit + 2000 ? photo(k, x, y, SIDE) : null);
     if (!got) return null;
     sheets.delete(k); sheets.set(k, got);
     if (sheets.size > 9) sheets.delete(sheets.keys().next().value);
@@ -755,10 +813,10 @@ async function init() {
     pen.beginPath(); pen.arc(r, r, r - 1, 0, 7); pen.clip();
     pen.fillStyle = sea(me.x, me.y) ? '#3f7ea6' : '#3a3f3a'; pen.fillRect(0, 0, box, box);
     pen.translate(r, r); pen.rotate(-yaw); pen.scale(k, k); pen.translate(-me.x, me.y);
-    const center = Math.max(Math.abs(me.x), Math.abs(me.y)) + reachM * 0.4 < 1600 && reachM < 1300;
-    const view = [], cell = v => Math.floor((v + HALF) / SIDE);
+    const center = reachM < 1300 && zone.centers.find(([, x, y]) => Math.max(Math.abs(me.x - x - 1600), Math.abs(me.y - y + 1600)) + reachM * 0.4 < 1600);
+    const view = [], cell = v => Math.floor((v + zone.half) / SIDE);
     for (let r = cell(-me.y - reachM); r <= cell(-me.y + reachM); r++) for (let c = cell(me.x - reachM); c <= cell(me.x + reachM); c++) view.push(sheet(r, c));
-    if (center) view.push(middle);
+    if (center) view.push(center.photo ??= photo(...center, 3200));
     for (const p of view) if (p?.img.complete && p.img.naturalWidth) pen.drawImage(p.img, p.x, -p.y, p.size + 12, p.size + 12);
     pen.restore();
     pen.save();
@@ -823,8 +881,8 @@ async function init() {
     else if (s.mode === 'crash' && (s.wait -= dt) <= 0) respawn();
     else if (s.mode === 'menu') {
       // il menu guarda dal punto di partenza, così la città lungo il percorso è già caricata
-      const from = origin(), y = heading(from, aimed());
-      camera.setView({ destination: world(new V(from.x - Math.sin(y) * 19, from.y - Math.cos(y) * 19, from.z + 5.5)), orientation: { direction: dir(V.normalize(new V(Math.sin(y), Math.cos(y), -0.13), new V())), up: dir(new V(0, 0, 1)) } });
+      const o = origin(), y = heading(o, aimed());
+      camera.setView({ destination: world(new V(o.x - Math.sin(y) * 19, o.y - Math.cos(y) * 19, o.z + 5.5)), orientation: { direction: dir(V.normalize(new V(Math.sin(y), Math.cos(y), -0.13), new V())), up: dir(new V(0, 0, 1)) } });
       return;
     }
     if (s.mode !== 'fly') return;
@@ -863,10 +921,9 @@ async function init() {
   });
   jetModel.show = propModel.show = body.show = sail.show = false;
   let ready = false;
-  const open = () => { if (!ready) { ready = true; $('text').textContent = intro(); menu(); } };
-  light();
+  const open = () => { if (!ready) { ready = true; $('title').textContent = zone.title; $('text').textContent = intro(); menu(); } };
   step(0);
   tiles.allTilesLoaded.addEventListener(open);
   setTimeout(open, 60000);
-  window.volo = { local, splash, foam, top, sea, feet, get from() { return from; }, set from(n) { from = FROM.find(f => f[0] === n) || null; }, get agl() { return agl; }, get kind() { return kind; }, get closest() { return closest; }, mood, flip, light, cone, inside, towns, man, act, near, surf, stick, s, keys, tiles, viewer, roof, begin, crash };
+  window.volo = { local, splash, foam, top, sea, feet, get from() { return from; }, set from(n) { choose(n); }, get zone() { return zone; }, get places() { return places; }, get towns() { return towns; }, pool, hud, get agl() { return agl; }, get kind() { return kind; }, get closest() { return closest; }, mood, flip, light, cone, inside, man, act, near, surf, stick, s, keys, tiles, viewer, roof, begin, crash };
 }
