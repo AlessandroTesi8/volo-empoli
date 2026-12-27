@@ -43,6 +43,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; fon
 #opts button { font: 700 12px "JetBrains Mono", monospace; padding: 8px 12px; border: 1px solid #55585c; border-radius: 7px; background: none; color: #ddd; cursor: pointer; }
 #opts button:hover { border-color: var(--hi); }
 #opts button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#from { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; font-weight: 700; }
+#from select { flex: 1; font: 700 14px "JetBrains Mono", monospace; padding: 10px 12px; border: 1px solid #55585c; border-radius: 8px; background: #26282b; color: var(--hi); }
+#from select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #show { margin-bottom: 18px; }
 #show summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #ddd; }
 #show summary:focus-visible, #show button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

@@ -6,7 +6,7 @@
 <title>Volo su Empoli</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Widgets/widgets.css">
-<link rel="stylesheet" href="volo.css?v=3">
+<link rel="stylesheet" href="volo.css?v=4">
 </head>
 <body>
 <div id="map"></div>
@@ -28,6 +28,7 @@
   <h1 id="title">Volo su Empoli</h1>
   <p id="text">Carico la città…</p>
   <div id="buttons" hidden><button id="main"></button><button id="other" hidden></button></div>
+  <label id="from" hidden>Parti da <select id="o-from"></select></label>
   <div id="opts" hidden><button id="o-plane"></button><button id="o-time"></button><button id="o-fx"></button></div>
   <details id="show" hidden><summary>Cosa mostrare sullo schermo</summary><div id="show-list"></div></details>
   <dl id="keys">
@@ -36,9 +37,9 @@
     <dt>C</dt><dd>cambia vista</dd><dt>T</dt><dd>giorno o tramonto</dd><dt>I</dt><dd>inverti sali e scendi</dd><dt>M</dt><dd>audio</dd><dt>Esc</dt><dd>pausa</dd>
   </dl>
   <p id="tips" hidden>Leva a sinistra per pilotare e camminare: spingila fino in fondo per correre. A piedi, trascina sullo schermo per guardarti intorno. ☰ apre questo menu.</p>
-  <p id="src">Posizioni dei luoghi: © OpenStreetMap contributors</p>
+  <p id="src">Posizioni dei luoghi: © OpenStreetMap contributors. Rilievo della mappa: Terrain Tiles (Mapzen, dati aperti SRTM ed EU-DEM)</p>
 </div>
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Cesium.js"></script>
-<script type="module" src="volo.js?v=3"></script>
+<script type="module" src="volo.js?v=4"></script>
 </body>
 </html>
