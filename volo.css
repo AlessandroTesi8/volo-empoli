@@ -1,0 +1,85 @@
+@font-face { font-family: "JetBrains Mono"; font-weight: 500 700; font-display: swap; src: url(font.woff2) format("woff2"); }
+:root { --ink: #141414; --hi: #f6d32d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; font-family: "JetBrains Mono", ui-monospace, monospace; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+#map { position: fixed; inset: 0; }
+#hud, #flash, #note { position: fixed; pointer-events: none; }
+#hud { inset: 0; color: #fff; }
+#goal, #time, .dial { position: absolute; background: var(--ink); border-radius: 8px; }
+#goal { top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 16px; white-space: nowrap; }
+#goal b { color: var(--hi); font-size: 16px; letter-spacing: .05em; }
+#goal span { margin-left: 12px; color: #bbb; font-size: 13px; }
+#time { top: 16px; right: 16px; padding: 10px 14px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial { bottom: var(--foot, 64px); padding: 10px 14px; min-width: 112px; }
+.dial b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dial span { color: #bbb; font-size: 12px; }
+#speed { left: 16px; }
+#alt { right: 16px; }
+#alt.low b { color: #ff7a5c; }
+#mark { position: absolute; left: 0; top: 0; text-align: center; }
+#mark i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; background: var(--hi); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
+#mark span { display: block; padding: 2px 6px; background: var(--ink); color: var(--hi); font-size: 12px; font-weight: 700; border-radius: 4px; }
+
+#nav { position: absolute; left: 16px; top: 16px; width: 220px; }
+#nav-map { display: block; width: 220px; height: 220px; border-radius: 50%; box-shadow: 0 0 0 4px var(--ink); }
+#nav-list { list-style: none; margin: 12px 0 0; padding: 8px 10px; background: var(--ink); border-radius: 8px; font-size: 12px; line-height: 1.9; }
+#nav-list li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#nav-list i { flex: none; width: 12px; height: 14px; background: var(--hi); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
+#nav-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+#nav-list b { color: #bbb; font-weight: 500; }
+#nav small { display: block; margin-top: 4px; font-size: 9px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.touch #nav { left: auto; top: 120px; right: calc(12px + env(safe-area-inset-right)); width: 128px; }
+.touch #nav-map { width: 128px; height: 128px; }
+.touch #nav-list { font-size: 10px; padding: 5px 7px; margin-top: 8px; }
+.touch #nav-list li:nth-child(4) { display: none; }
+.town { position: absolute; left: 0; top: 0; padding: 4px 8px; background: var(--ink); color: var(--hi); font-size: 12px; font-weight: 700; border-radius: 4px; white-space: nowrap; }
+#flash { inset: 0; background: #ffb36b; opacity: 0; transition: opacity .9s; }
+#flash.on { opacity: .9; transition: none; }
+#note { left: 50%; top: 26%; transform: translate(-50%, -50%); padding: 10px 18px; background: var(--ink); color: var(--hi); font-size: 20px; font-weight: 700; border-radius: 8px; opacity: 0; transition: opacity .25s; text-align: center; }
+#note.on { opacity: 1; }
+#panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 26px 30px; background: var(--ink); color: #ddd; border-radius: 14px; font-size: 14px; line-height: 1.6; z-index: 6; }
+#panel h1 { margin: 0 0 8px; font-size: 26px; color: var(--hi); }
+#panel p { margin: 0 0 18px; white-space: pre-line; }
+#panel a { color: var(--hi); }
+#buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+#buttons button { font: 700 14px "JetBrains Mono", monospace; padding: 11px 16px; border: 0; border-radius: 8px; background: #34363a; color: #fff; cursor: pointer; }
+#buttons button:first-child { background: var(--hi); color: var(--ink); }
+#buttons button:hover { filter: brightness(1.12); }
+#buttons button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#opts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+#opts button { font: 700 12px "JetBrains Mono", monospace; padding: 8px 12px; border: 1px solid #55585c; border-radius: 7px; background: none; color: #ddd; cursor: pointer; }
+#opts button:hover { border-color: var(--hi); }
+#opts button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+#keys dt { color: #fff; font-weight: 700; }
+#keys dd { margin: 0; color: #bbb; }
+#panel #src { margin: 16px 0 0; color: #8f8f8a; font-size: 11px; }
+.btn { position: fixed; z-index: 5; font: 700 14px "JetBrains Mono", monospace; color: #fff; background: #141414e6; border: 0; border-radius: 8px; padding: 12px 16px; cursor: pointer; touch-action: none; }
+.btn:active, .btn.down { background: var(--hi); color: var(--ink); }
+#act { left: 50%; bottom: var(--foot, 64px); transform: translateX(-50%); color: var(--hi); }
+#act:active { color: var(--ink); }
+#map { touch-action: none; }
+#stick { position: fixed; left: calc(20px + env(safe-area-inset-left)); bottom: var(--foot, 72px); width: 132px; height: 132px; border-radius: 50%; background: #14141499; border: 2px solid #ffffff55; touch-action: none; z-index: 5; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: var(--hi); }
+.touch #keys { display: none; }
+.touch #t1, .touch #t2, .touch #act { left: auto; transform: none; right: calc(16px + env(safe-area-inset-right)); width: 132px; height: 46px; padding: 0 6px; font-size: 13px; }
+.touch #t1 { bottom: var(--foot, 72px); }
+.touch #t2 { bottom: calc(var(--foot, 72px) + 52px); }
+.touch #act { bottom: calc(var(--foot, 72px) + 104px); }
+.touch #t-view, .touch #t-pause { top: 12px; padding: 0 12px; height: 44px; font-size: 12px; }
+.touch #t-view { left: calc(12px + env(safe-area-inset-left)); }
+.touch #t-pause { left: calc(82px + env(safe-area-inset-left)); }
+.touch #time { top: 12px; right: calc(12px + env(safe-area-inset-right)); font-size: 16px; }
+.touch .dial { bottom: auto; top: 64px; min-width: 88px; padding: 6px 10px; }
+.touch .dial b { font-size: 20px; }
+.touch .dial span { font-size: 10px; }
+.touch #speed { left: calc(12px + env(safe-area-inset-left)); }
+.touch #alt { right: calc(12px + env(safe-area-inset-right)); }
+.touch #note { font-size: 16px; width: max-content; max-width: 80%; }
+.touch #panel { padding: 18px 20px; }
+.touch #panel h1 { font-size: 22px; }
+.touch #goal { top: 12px; padding: 8px 12px; }
+.touch #goal b { font-size: 14px; }
+@media (max-width: 700px) { #goal { top: 128px; } .touch #goal { top: 128px; left: calc(12px + env(safe-area-inset-left)); transform: none; max-width: calc(100% - 172px); white-space: normal; } }
+@media (max-height: 420px) { .touch #nav { top: 116px; width: 96px; } .touch #nav-map { width: 96px; height: 96px; } .touch #nav-list { display: none; } .touch #act { right: calc(156px + env(safe-area-inset-right)); bottom: var(--foot, 72px); } }
