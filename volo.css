@@ -6,24 +6,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; fon
 #map { position: fixed; inset: 0; }
 #hud, #flash, #note { position: fixed; pointer-events: none; }
 #hud { inset: 0; color: #fff; }
-#goal, #time, .dial { position: absolute; background: var(--ink); border-radius: 8px; }
+#goal, .dial { position: absolute; background: var(--ink); border-radius: 8px; }
 #goal { top: 16px; left: 50%; transform: translateX(-50%); padding: 10px 16px; white-space: nowrap; }
 #goal b { color: var(--hi); font-size: 16px; letter-spacing: .05em; }
 #goal span { margin-left: 12px; color: #bbb; font-size: 13px; }
-#time { top: 16px; right: 16px; padding: 10px 14px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dial { bottom: var(--foot, 64px); padding: 10px 14px; min-width: 112px; }
 .dial b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .dial span { color: #bbb; font-size: 12px; }
 #speed { left: 16px; }
 #alt { right: 16px; }
 #alt.low b { color: #ff7a5c; }
-#mark { position: absolute; left: 0; top: 0; text-align: center; }
-#mark i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; background: var(--hi); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
-#mark span { display: block; padding: 2px 6px; background: var(--ink); color: var(--hi); font-size: 12px; font-weight: 700; border-radius: 4px; }
 
 #nav { position: absolute; left: 16px; top: 16px; width: 220px; }
 #nav-map { display: block; width: 220px; height: 220px; border-radius: 50%; box-shadow: 0 0 0 4px var(--ink); }
-#nav-list { list-style: none; margin: 12px 0 0; padding: 8px 10px; background: var(--ink); border-radius: 8px; font-size: 12px; line-height: 1.9; }
+#nav-list { width: 250px; list-style: none; margin: 12px 0 0; padding: 8px 10px; background: var(--ink); border-radius: 8px; font-size: 12px; line-height: 1.9; }
 #nav-list li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 #nav-list i { flex: none; width: 12px; height: 14px; background: var(--hi); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
 #nav-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
@@ -31,7 +27,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; fon
 #nav small { display: block; margin-top: 4px; font-size: 9px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .touch #nav { left: auto; top: 120px; right: calc(12px + env(safe-area-inset-right)); width: 128px; }
 .touch #nav-map { width: 128px; height: 128px; }
-.touch #nav-list { font-size: 10px; padding: 5px 7px; margin-top: 8px; }
+.touch #nav-list { width: auto; font-size: 10px; padding: 5px 7px; margin-top: 8px; }
 .touch #nav-list li:nth-child(4) { display: none; }
 .town { position: absolute; left: 0; top: 0; padding: 4px 8px; background: var(--ink); color: var(--hi); font-size: 12px; font-weight: 700; border-radius: 4px; white-space: nowrap; }
 #flash { inset: 0; background: #ffb36b; opacity: 0; transition: opacity .9s; }
@@ -70,7 +66,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; fon
 .touch #t-view, .touch #t-pause { top: 12px; padding: 0 12px; height: 44px; font-size: 12px; }
 .touch #t-view { left: calc(12px + env(safe-area-inset-left)); }
 .touch #t-pause { left: calc(82px + env(safe-area-inset-left)); }
-.touch #time { top: 12px; right: calc(12px + env(safe-area-inset-right)); font-size: 16px; }
 .touch .dial { bottom: auto; top: 64px; min-width: 88px; padding: 6px 10px; }
 .touch .dial b { font-size: 20px; }
 .touch .dial span { font-size: 10px; }
@@ -83,3 +78,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8de; fon
 .touch #goal b { font-size: 14px; }
 @media (max-width: 700px) { #goal { top: 128px; } .touch #goal { top: 128px; left: calc(12px + env(safe-area-inset-left)); transform: none; max-width: calc(100% - 172px); white-space: normal; } }
 @media (max-height: 420px) { .touch #nav { top: 116px; width: 96px; } .touch #nav-map { width: 96px; height: 96px; } .touch #nav-list { display: none; } .touch #act { right: calc(156px + env(safe-area-inset-right)); bottom: var(--foot, 72px); } }
+/* crediti obbligatori di Google e Cesium: sul telefono una striscia sottile, col logo Google alto 16px (il minimo consentito) */
+.touch .cesium-widget-credits { display: flex !important; align-items: center; gap: 8px; left: 0; right: 0; bottom: 0; padding: 2px calc(8px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); font-size: 8px; line-height: 1.15; background: #0007; }
+.touch .cesium-credit-logoContainer { display: flex !important; align-items: center; gap: 10px; flex: none; }
+.touch .cesium-widget-credits img { height: 16px; width: auto; vertical-align: middle; }

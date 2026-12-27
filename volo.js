@@ -1,14 +1,14 @@
 // Volo su Empoli: un aereo arcade sopra i Photorealistic 3D Tiles di Google, trasmessi da Cesium ion.
 // Posizioni in metri (est, nord, alto) dal piano tangente su Piazza Farinata, alto = 0 al suolo.
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
-const HOME = [10.94583, 43.71961], GROUND = 73, LIMIT = 4200, CEIL = 1800, R = 30, PENALTY = 5, MACH = 340;
+const HOME = [10.94583, 43.71961], GROUND = 73, LIMIT = 4200, CEIL = 1800, MACH = 340;
 // velocità in m/s; turn e climb: quanto stringe e quanto rallenta in salita; back e high: camera
 const CRAFTS = {
   elica: { cruise: 42, fast: 72, slow: 25, turn: 15, bank: 1.02, climb: 14, pull: 1.1, back: 19, high: 5.5, eye: [1.2, 1.35], tail: 5 },
   caccia: { cruise: 100, fast: 355, slow: 60, turn: 40, bank: 1.15, climb: 30, pull: 0.7, back: 25, high: 6.5, eye: [6.2, 1.2], tail: 9 }
 };
 // paesi raggiungibili fuori da Empoli, ognuno con un corridoio largo 2 x WIDE
-const TOWNS = [['Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Cerreto Guidi', 10.87901, 43.75892, 235], ['Montespertoli', 11.07525, 43.64367, 355]], WIDE = 2400;
+const TOWNS = [['Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Cerreto Guidi', 10.87901, 43.75892, 235], ['Montespertoli', 11.07525, 43.64367, 355], ['Faltognano', 10.95096, 43.79516, 340]], WIDE = 2400;
 // comuni sorvolabili per intero: confini OpenStreetMap semplificati, con EDGE metri di margine
 const EDGE = 400, BORDERS = [
   [[10.9001,43.7349],[10.8957,43.7338],[10.8862,43.7234],[10.8792,43.7198],[10.867,43.7176],[10.8498,43.7184],[10.825,43.7128],[10.8205,43.7139],[10.826,43.7192],[10.8271,43.7275],[10.8322,43.7335],[10.831,43.7367],[10.8385,43.749],[10.809,43.7589],[10.8127,43.7717],[10.8123,43.7881],[10.8475,43.803],[10.8539,43.8015],[10.8828,43.7812],[10.8767,43.7771],[10.891,43.7728],[10.8958,43.7652],[10.9039,43.7628],[10.9068,43.7583],[10.9006,43.7432]],
@@ -17,14 +17,6 @@ const EDGE = 400, BORDERS = [
 // codice del sito su GoatCounter (la parte prima di .goatcounter.com); vuoto = nessun conteggio
 const STATS = '';
 const START = [10.9515, 43.7118, 130];
-// il giro: nome, lon, lat, metri dal suolo (posizioni da OpenStreetMap)
-const COURSE = [
-  ['Stazione', 10.94923, 43.71587, 85], ['Piazza del Popolo', 10.94769, 43.71868, 65], ['Piazza della Vittoria', 10.94914, 43.71992, 60],
-  ['Museo del Vetro', 10.94769, 43.72215, 65], ['Porta Pisana', 10.94420, 43.72010, 60], ['Largo della Resistenza', 10.94550, 43.71760, 60],
-  ['Piazza Farinata', 10.94583, 43.71961, 62], ['Arno', 10.94268, 43.72279, 40], ['Ospedale', 10.93500, 43.72460, 80],
-  ['Sovigliana', 10.93950, 43.72950, 70], ['Stadio Castellani', 10.95476, 43.72649, 70], ['Serravalle', 10.96081, 43.72950, 65],
-  ['Pontorme', 10.96294, 43.72212, 70], ['Collegiata', 10.94700, 43.71975, 75]
-];
 // a piedi si riconoscono questi luoghi
 const PLACES = [['Piazza Farinata', 10.94583, 43.71961], ['Collegiata', 10.94638, 43.71969], ['Palazzo Pretorio', 10.9462, 43.71934], ['Palazzo Ghibellino', 10.94552, 43.71943], ['Piazza della Vittoria', 10.94914, 43.71992],
   ['Madonna del Pozzo', 10.94908, 43.71946], ['Piazza del Popolo', 10.94769, 43.71868], ['Santo Stefano', 10.94681, 43.71871], ['Largo della Resistenza', 10.9455, 43.71833], ['Porta Pisana', 10.94459, 43.71956],
@@ -32,15 +24,14 @@ const PLACES = [['Piazza Farinata', 10.94583, 43.71961], ['Collegiata', 10.94638
   ['Castello di Vinci', 10.92728, 43.78755], ['Montelupo', 11.02087, 43.73315], ['Museo della Ceramica', 11.02289, 43.7348],
   ['Villa Medicea', 10.87919, 43.75864], ['Santa Liberata', 10.87327, 43.76033], ['Stabbia', 10.83107, 43.78521], ['Lazzeretto', 10.86064, 43.78316], ['Bassa', 10.87394, 43.72343], ['Gavena', 10.85321, 43.72392],
   ['Montespertoli', 11.07525, 43.64367], ['Castello Sonnino', 11.08143, 43.64591], ['San Pietro in Mercato', 11.07326, 43.63085], ['Castello di Montegufoni', 11.08969, 43.67023], ['Castello di Poppiano', 11.1133, 43.64996],
-  ['Montagnana', 11.1046, 43.67274], ['Baccaiano', 11.08454, 43.66448], ['Rocca di Castiglioni', 11.07719, 43.68875], ['Botinaccio', 11.02229, 43.69217], ['Ortimino', 11.02, 43.63489], ['Tresanti', 11.04675, 43.60552], ['Lucardo', 11.11856, 43.60022]];
+  ['Montagnana', 11.1046, 43.67274], ['Baccaiano', 11.08454, 43.66448], ['Rocca di Castiglioni', 11.07719, 43.68875], ['Botinaccio', 11.02229, 43.69217], ['Ortimino', 11.02, 43.63489], ['Tresanti', 11.04675, 43.60552], ['Lucardo', 11.11856, 43.60022],
+  ['BirrErcole', 10.94812, 43.72256], ['Circolino Santa Maria', 10.92885, 43.71952], ['Circolino Faltognano', 10.94372, 43.79639], ['Leccio di Faltognano', 10.95237, 43.79698], ['Macelleria Panchetti', 11.07786, 43.64383]];
 const COARSE = matchMedia('(pointer: coarse)').matches, LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), ease = (r, dt) => 1 - Math.exp(-r * dt);
 const say = (title, text) => { $('title').textContent = title; $('text').textContent = text; $('panel').hidden = false; };
-const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let kind = 'elica';
 try { if (localStorage.getItem('volo-aereo') === 'caccia') kind = 'caccia'; } catch { }
 let craft = CRAFTS[kind];
-const store = { get: () => { try { return +localStorage.getItem(`volo-record-${kind}`) || 0; } catch { return 0; } }, set: v => { try { localStorage.setItem(`volo-record-${kind}`, v); } catch { } } };
 
 const read = f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => '').then(t => t.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/)?.[0]);
 const demo = LOCAL && q.has('prova'), token = demo ? null : await read('token.txt') || (LOCAL ? await read('../centro/token.txt') : null);
@@ -167,7 +158,7 @@ async function init() {
     plane.show = false;
     plane = kind === 'caccia' ? jetModel : propModel;
     plane.show = seen;
-    if (s.mode === 'menu' || s.mode === 'end') $('text').textContent = intro();
+    if (s.mode === 'menu') $('text').textContent = intro();
     light();
   };
   $('o-fx').onclick = () => flip('high');
@@ -196,7 +187,6 @@ async function init() {
   cone.show = jetModel.show = propModel.show = false;
   let plane = kind === 'caccia' ? jetModel : propModel;
   const places = PLACES.map(([name, lon, lat]) => ({ name, p: local(lon, lat, 0) }));
-  const gates = COURSE.map(([name, lon, lat, h]) => ({ name, p: local(lon, lat, h) }));
   const start = local(...START), towns = [['Empoli', HOME[0], HOME[1]], ...TOWNS].map(([name, lon, lat, h = 140]) => {
     const el = document.createElement('div');
     el.className = 'town';
@@ -215,16 +205,6 @@ async function init() {
   };
   // dentro il cerchio di Empoli, un comune intero o un corridoio verso i paesi
   const inside = (x, y) => Math.hypot(x, y) < LIMIT || borders.some(b => within(b, x, y)) || towns.some(({ p }) => { const t = clamp((x * p.x + y * p.y) / (p.x * p.x + p.y * p.y || 1), 0, 1); return Math.hypot(x - p.x * t, y - p.y * t) < WIDE; });
-  gates.forEach((g, i) => {
-    const a = i ? gates[i - 1].p : start, b = gates[i + 1]?.p || g.p, l = V.distance(a, g.p), m = V.distance(g.p, b) || 1;
-    g.n = V.normalize(new V((g.p.x - a.x) / l + (b.x - g.p.x) / m, (g.p.y - a.y) / l + (b.y - g.p.y) / m, 0), new V());
-  });
-  await Promise.all(gates.map(async g => {
-    g.model = await load('anello.glb');
-    g.model.shadows = C.ShadowMode.DISABLED;
-    g.model.modelMatrix = pose(g.p, g.n, new V(0, 0, 1), R);
-  }));
-
   // matrice del modello da avanti e alto (assi Cesium: x avanti, y sinistra, z alto)
   function pose(p, f, up, s = 1, out = new C.Matrix4()) {
     const l = V.normalize(V.cross(up, f, new V()), new V()), u = V.cross(f, l, new V());
@@ -232,7 +212,7 @@ async function init() {
     return C.Matrix4.multiply(enu, m, out);
   }
 
-  const s = { p: V.clone(start), yaw: 0, pitch: 0, roll: 0, v: craft.cruise, mode: 'menu', race: false, next: 0, time: 0, crashes: 0, wait: 0, view: 0, invert: false, burn: 0, f: new V(0, 1, 0), u: new V(0, 0, 1) };
+  const s = { p: V.clone(start), yaw: 0, pitch: 0, roll: 0, v: craft.cruise, mode: 'menu', crashes: 0, wait: 0, view: 0, invert: false, burn: 0, f: new V(0, 1, 0), u: new V(0, 0, 1) };
   const keys = new Set(), cam = { p: null, up: new V(0, 0, 1) };
   const heading = (a, b) => Math.atan2(b.x - a.x, b.y - a.y);
   function place(p, yaw) {
@@ -297,7 +277,7 @@ async function init() {
     }
   }
 
-  // audio: reattori, anello, botto
+  // audio: motori, avvisi, botto
   let audio = null, muted = false;
   function sound() {
     if (audio) return void audio.ctx.resume();
@@ -332,20 +312,12 @@ async function init() {
 
   let noteT = 0;
   const note = (t, ms = 1500) => { $('note').textContent = t; $('note').classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.remove('on'), ms); };
-  function paint() {
-    gates.forEach((g, i) => {
-      g.model.show = s.race && i >= s.next && i < s.next + 3;
-      g.model.color = i === s.next ? C.Color.fromCssColorString('#f6d32d') : C.Color.WHITE.withAlpha(0.45);
-    });
-    $('time').hidden = $('mark').hidden = !s.race;
-    if (s.race && gates[s.next]) { $('goal-name').textContent = gates[s.next].name; $('goal-n').textContent = `${s.next + 1} di ${gates.length}`; }
-  }
-  function begin(race) {
-    track(`${race ? 'giro' : 'volo-libero'}-${kind}`);
+  function begin() {
+    track(`volo-${kind}`);
     sound();
     keys.clear();
-    Object.assign(s, { race, next: 0, time: 0, crashes: 0, wait: 0, mode: 'fly' });
-    place(start, heading(start, gates[0].p));
+    Object.assign(s, { crashes: 0, wait: 0, mode: 'fly' });
+    place(start, heading(start, V.ZERO));
     $('panel').hidden = true;
     $('hud').hidden = false;
     ghost = null;
@@ -353,51 +325,33 @@ async function init() {
     plane.show = true;
     detail();
     document.activeElement?.blur();
-    paint();
-    note(race ? 'Attraversa gli anelli gialli!' : 'Buon volo!');
+    note('Buon volo!');
   }
   const active = () => ['fly', 'air', 'walk', 'lift'].includes(s.mode);
-  const buttons = (a, fa, b, fb) => { $('opts').hidden = false; $('race').textContent = a; $('race').onclick = fa; $('free').textContent = b; $('free').onclick = fb; $('buttons').hidden = false; $('race').focus(); };
-  const menu = () => buttons('Giro dei monumenti', () => begin(true), 'Volo libero', () => begin(false));
+  const buttons = (a, fa, b, fb) => { $('opts').hidden = false; $('main').textContent = a; $('main').onclick = fa; $('other').hidden = !b; $('other').textContent = b || ''; $('other').onclick = fb; $('buttons').hidden = false; $('main').focus(); };
+  const menu = () => buttons('Vola', begin);
   function pause() {
     if (!active()) return;
     s.was = s.mode;
     s.mode = 'pause';
-    say('Pausa', s.race ? `${clock(s.time)}, anello ${s.next + 1} di ${gates.length}` : 'Volo libero');
+    say('Pausa', '');
     buttons('Riprendi', resume, 'Menu', () => { s.mode = 'menu'; $('hud').hidden = true; say('Volo su Empoli', intro()); menu(); });
   }
   function resume() { keys.clear(); s.mode = s.was; $('panel').hidden = true; document.activeElement?.blur(); }
-  const intro = () => `Passa dentro ${gates.length} anelli sopra le piazze e i monumenti. Ogni schianto costa ${PENALTY} secondi.${store.get() ? `\nIl tuo record: ${clock(store.get())}` : ''}`;
-  function finish() {
-    track(`giro-finito-${kind}`);
-    s.mode = 'end';
-    const old = store.get(), best = !old || s.time < old;
-    if (best) store.set(s.time);
-    ding([523, 659, 784, 1047], 0.8);
-    say(best ? 'Nuovo record!' : 'Giro completato', `Tempo: ${clock(s.time)}\nSchianti: ${s.crashes}\n${best ? (old ? `Record precedente: ${clock(old)}` : 'È il tuo primo giro.') : `Record: ${clock(old)}`}`);
-    menu();
-  }
+  const intro = () => 'Sorvola Empoli, Vinci, Montelupo, Cerreto Guidi e Montespertoli. La mappa indica i luoghi più vicini: buttati col paracadute e visitali a piedi.';
   function crash() {
     s.crashes++;
     s.mode = 'crash';
     s.wait = 1.6;
-    if (s.race) s.time += PENALTY;
     boom();
     $('flash').classList.add('on');
     setTimeout(() => $('flash').classList.remove('on'), 60);
-    note(s.race ? `Schianto! +${PENALTY} secondi` : 'Schianto!');
+    note('Schianto!');
     plane.show = false;
   }
   function respawn() {
-    if (!s.race) {
-      // in volo libero si riparte sopra il punto dello schianto
-      place(new V(s.p.x, s.p.y, s.p.z + 160), s.yaw);
-      plane.show = true;
-      s.mode = 'fly';
-      return;
-    }
-    const g = gates[s.next - 1], from = g ? g.p : start, to = gates[s.next].p;
-    place(new V(from.x, from.y, Math.max(from.z, 60) + 15), heading(from, to));
+    // si riparte sopra il punto dello schianto
+    place(new V(s.p.x, s.p.y, s.p.z + 160), s.yaw);
     plane.show = true;
     s.mode = 'fly';
   }
@@ -654,15 +608,6 @@ async function init() {
     s.safe -= dt;
     hits = clear !== null && clear < 1.6 && clear > -12 ? hits + 1 : 0;
     if (s.safe <= 0 && (hits > 1 || s.p.z < -60)) return crash();
-    if (!s.race) return;
-    const g = gates[s.next], a_ = V.dot(V.subtract(old, g.p, new V()), g.n), b = V.dot(V.subtract(s.p, g.p, new V()), g.n);
-    if (a_ * b <= 0 && a_ !== b && V.distance(V.lerp(old, s.p, a_ / (a_ - b), new V()), g.p) < R) {
-      s.next++;
-      if (s.next === gates.length) { gates.at(-1).model.show = false; return finish(); }
-      ding([784, 1175]);
-      note(`${g.name} ✓`, 900);
-      paint();
-    }
   }
 
   function shoot(dt) {
@@ -689,25 +634,15 @@ async function init() {
     $('alt').firstElementChild.textContent = Math.max(0, Math.round(flying ? s.mode === 'fly' ? agl : clear ?? s.p.z : man.p.z - man.floor));
     $('alt').hidden = s.mode === 'walk';
     $('alt').classList.toggle('low', flying && clear !== null && clear < 30);
-    if (!s.race) { const n = near(); $('goal-name').textContent = n.name; $('goal-n').textContent = `${Math.round(n.d)} m`; }
+    const here = near();
+    $('goal-name').textContent = here.name; $('goal-n').textContent = far(here.d);
     for (const t of towns) {
-      const d = V.distance(me, t.p), w = world(t.p), show = !s.race && s.mode !== 'walk' && d > 1200 && V.dot(V.subtract(w, camera.positionWC, new V()), camera.directionWC) > 0, pt = show && scene.cartesianToCanvasCoordinates(w, win);
+      const d = V.distance(me, t.p), w = world(t.p), show = s.mode !== 'walk' && d > 1200 && V.dot(V.subtract(w, camera.positionWC, new V()), camera.directionWC) > 0, pt = show && scene.cartesianToCanvasCoordinates(w, win);
       const n = $('nav').getBoundingClientRect(), y = pt ? clamp(pt.y, 130, innerHeight - 200) : 0;
       // non si sovrappone alla mappa laterale
       t.el.hidden = !pt || pt.x < 0 || pt.x > innerWidth || (pt.x > n.left - 70 && pt.x < n.right + 70 && y < n.bottom + 34);
       if (!t.el.hidden) { t.el.textContent = `${t.name} ${(d / 1000).toFixed(1)} km`; t.el.style.transform = `translate(${pt.x}px, ${y}px) translate(-50%, -100%)`; }
     }
-    if (!s.race || !gates[s.next]) return;
-    $('time').textContent = clock(s.time);
-    const g = world(gates[s.next].p), W = innerWidth, H = innerHeight, m = $('mark');
-    const v = V.subtract(g, camera.positionWC, new V()), front = V.dot(v, camera.directionWC) > 0, x = V.dot(v, camera.rightWC), y = V.dot(v, camera.upWC);
-    const pt = front && scene.cartesianToCanvasCoordinates(g, win), inside = pt && pt.x > 50 && pt.x < W - 50 && pt.y > 90 && pt.y < H - 130;
-    let px, py, rot;
-    if (inside) { px = pt.x; py = pt.y; rot = Math.PI; }
-    else { const l = Math.hypot(x, y) || 1, k = Math.min((W / 2 - 60) / Math.abs(x / l || 1e-6), (H / 2 - 140) / Math.abs(y / l || 1e-6)); px = W / 2 + x / l * k; py = H / 2 - y / l * k; rot = Math.atan2(x, y); }
-    m.style.transform = `translate(${px}px, ${py}px) translate(-50%, ${inside ? '-140%' : '-50%'})`;
-    m.firstElementChild.style.transform = `rotate(${rot}rad)`;
-    m.lastElementChild.textContent = `${Math.round(V.distance(me, gates[s.next].p))} m`;
   }
 
   // ---- mappa laterale: gira con chi gioca, la direzione di marcia è in alto ----
@@ -742,8 +677,9 @@ async function init() {
       else { const t = Math.atan2(b, a), q = (d, o) => [Math.cos(t + o) * d, Math.sin(t + o) * d]; pen.moveTo(...q(r - 3, 0)); pen.lineTo(...q(r - 16, 0.09)); pen.lineTo(...q(r - 16, -0.09)); pen.closePath(); }
       pen.stroke(); pen.fill();
     };
+    // tutti i luoghi in vista, più grandi i quattro vicini; frecce sul bordo solo per questi
+    for (const p of places) if (Math.hypot(p.p.x - me.x, p.p.y - me.y) * k < r - 11) spot(p.p.x, p.p.y, '#f6d32d', 3);
     for (const p of [...closest].reverse()) spot(p.p.x, p.p.y, '#f6d32d', 4.5);
-    if (s.race) for (let i = Math.min(s.next + 2, gates.length - 1); i >= s.next; i--) spot(gates[i].p.x, gates[i].p.y, i === s.next ? '#ff7a2a' : '#ffffff', i === s.next ? 6.5 : 4);
     pen.fillStyle = '#ffffff'; pen.strokeStyle = '#141414'; pen.lineWidth = 2;
     pen.beginPath(); pen.moveTo(0, -10); pen.lineTo(7, 8); pen.lineTo(0, 4); pen.lineTo(-7, 8); pen.closePath(); pen.stroke(); pen.fill();
     const nx = -Math.sin(yaw) * (r - 26), ny = -Math.cos(yaw) * (r - 26);
@@ -772,7 +708,6 @@ async function init() {
       $('t1').textContent = s.mode === 'walk' ? 'Salta' : 'Gas';
       $('t2').textContent = s.mode === 'walk' ? 'Corri' : 'Rallenta';
     }
-    if (s.race && active()) s.time += dt;
     if (s.mode === 'air' || s.mode === 'walk' || s.mode === 'lift') {
       ({ air, walk, lift })[s.mode](dt);
       if (s.mode !== 'fly') {
@@ -794,9 +729,9 @@ async function init() {
     }
     if (s.mode === 'fly') fly(dt);
     else if (s.mode === 'crash' && (s.wait -= dt) <= 0) respawn();
-    else if (s.mode === 'menu' || s.mode === 'end') {
+    else if (s.mode === 'menu') {
       // il menu guarda dal punto di partenza, così la città lungo il percorso è già caricata
-      const y = heading(start, gates[0].p);
+      const y = heading(start, V.ZERO);
       camera.setView({ destination: world(new V(start.x - Math.sin(y) * 19, start.y - Math.cos(y) * 19, start.z + 5.5)), orientation: { direction: dir(V.normalize(new V(Math.sin(y), Math.cos(y), -0.13), new V())), up: dir(new V(0, 0, 1)) } });
       return;
     }
@@ -816,7 +751,7 @@ async function init() {
   }
   // i crediti di Google e Cesium devono restare leggibili: i comandi stanno sopra
   const credits = viewer.container.querySelector('.cesium-widget-credits');
-  setInterval(() => document.body.style.setProperty('--foot', `${Math.ceil(innerHeight - credits.getBoundingClientRect().top) + 10}px`), 1000);
+  setInterval(() => document.body.style.setProperty('--foot', `${Math.ceil(innerHeight - credits.getBoundingClientRect().top) + (COARSE ? 6 : 10)}px`), 1000);
   let last = performance.now();
   scene.preUpdate.addEventListener(() => {
     const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05);
@@ -835,12 +770,11 @@ async function init() {
     }
   });
   jetModel.show = propModel.show = body.show = sail.show = false;
-  paint();
   let ready = false;
   const open = () => { if (!ready) { ready = true; $('text').textContent = intro(); menu(); } };
   light();
   step(0);
   tiles.allTilesLoaded.addEventListener(open);
   setTimeout(open, 60000);
-  window.volo = { local, get agl() { return agl; }, get kind() { return kind; }, get closest() { return closest; }, mood, flip, light, cone, inside, towns, man, act, near, surf, stick, s, keys, gates, tiles, viewer, roof, begin, crash };
+  window.volo = { local, get agl() { return agl; }, get kind() { return kind; }, get closest() { return closest; }, mood, flip, light, cone, inside, towns, man, act, near, surf, stick, s, keys, tiles, viewer, roof, begin, crash };
 }

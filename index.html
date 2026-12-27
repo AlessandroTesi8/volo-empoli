@@ -6,17 +6,15 @@
 <title>Volo su Empoli</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Widgets/widgets.css">
-<link rel="stylesheet" href="volo.css">
+<link rel="stylesheet" href="volo.css?v=2">
 </head>
 <body>
 <div id="map"></div>
 <div id="hud" hidden>
   <div id="goal"><b id="goal-name"></b><span id="goal-n"></span></div>
-  <div id="time"></div>
   <div class="dial" id="speed"><b></b><span>km/h</span></div>
   <div class="dial" id="alt"><b></b><span>m dal suolo</span></div>
   <div id="nav"><canvas id="nav-map"></canvas><ul id="nav-list"></ul><small>© OpenStreetMap</small></div>
-  <div id="mark"><i></i><span></span></div>
 </div>
 <button id="act" class="btn" tabindex="-1" hidden></button>
 <div id="touch" hidden>
@@ -29,7 +27,7 @@
 <div id="panel">
   <h1 id="title">Volo su Empoli</h1>
   <p id="text">Carico la città…</p>
-  <div id="buttons" hidden><button id="race">Giro dei monumenti</button><button id="free">Volo libero</button></div>
+  <div id="buttons" hidden><button id="main"></button><button id="other" hidden></button></div>
   <div id="opts" hidden><button id="o-plane"></button><button id="o-time"></button><button id="o-fx"></button></div>
   <dl id="keys">
     <dt>← →</dt><dd>vira</dd><dt>↑ ↓</dt><dd>sali e scendi, a piedi avanti e indietro</dd><dt>Spazio</dt><dd>gas e fumo tricolore, a piedi salta</dd><dt>Maiusc</dt><dd>rallenta, a piedi corri</dd>
@@ -40,6 +38,6 @@
   <p id="src">Posizioni dei luoghi: © OpenStreetMap contributors</p>
 </div>
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Cesium.js"></script>
-<script type="module" src="volo.js"></script>
+<script type="module" src="volo.js?v=2"></script>
 </body>
 </html>
