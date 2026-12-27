@@ -15,8 +15,8 @@ const EDGE = 400, BORDERS = [
   [[11.0248,43.5984],[11.0119,43.603],[11.0142,43.6041],[11.0127,43.6094],[11.0148,43.6105],[11.0078,43.6187],[11.0081,43.623],[11.0127,43.6287],[11.0097,43.6331],[11.0099,43.6377],[10.9961,43.6376],[10.9912,43.646],[10.9708,43.6575],[10.9762,43.6637],[10.9884,43.662],[10.9884,43.6648],[10.9935,43.6702],[10.9858,43.6755],[11.0013,43.6804],[11.0011,43.6869],[11.0028,43.6869],[10.9996,43.6914],[11.0044,43.6933],[11.0034,43.6968],[11.0079,43.6992],[11.0073,43.705],[11.0229,43.6993],[11.0291,43.701],[11.0344,43.7063],[11.0407,43.6933],[11.0498,43.6966],[11.0576,43.6942],[11.0677,43.6971],[11.0659,43.7082],[11.0862,43.7027],[11.095,43.6965],[11.1258,43.6834],[11.139,43.6611],[11.1606,43.6485],[11.1569,43.6456],[11.1489,43.648],[11.1324,43.6438],[11.1281,43.6392],[11.1338,43.6307],[11.1393,43.6271],[11.133,43.6216],[11.1333,43.6177],[11.1514,43.611],[11.1633,43.6025],[11.1497,43.5914],[11.145,43.5933],[11.1435,43.585],[11.1327,43.5998],[11.1221,43.5948],[11.1095,43.5997],[11.093,43.601],[11.0841,43.6007],[11.0738,43.5952],[11.0642,43.6019],[11.0546,43.5943],[11.0445,43.5957],[11.0353,43.6001]]
 ];
 // codice del sito su GoatCounter (la parte prima di .goatcounter.com); vuoto = nessun conteggio
-const STATS = '';
-const START = [10.9515, 43.7118, 130];
+const STATS = 'aletesi8';
+const START = [10.9515, 43.7118, 130], EVENING = [10.9563, 43.7168, 120]; // al tramonto si parte da est, verso il sole
 // a piedi si riconoscono questi luoghi
 const PLACES = [['Piazza Farinata', 10.94583, 43.71961], ['Collegiata', 10.94638, 43.71969], ['Palazzo Pretorio', 10.9462, 43.71934], ['Palazzo Ghibellino', 10.94552, 43.71943], ['Piazza della Vittoria', 10.94914, 43.71992],
   ['Madonna del Pozzo', 10.94908, 43.71946], ['Piazza del Popolo', 10.94769, 43.71868], ['Santo Stefano', 10.94681, 43.71871], ['Largo della Resistenza', 10.9455, 43.71833], ['Porta Pisana', 10.94459, 43.71956],
@@ -73,7 +73,7 @@ async function init() {
   scene.primitives.add(tiles);
   // ---- luce: ora del giorno, ombre, raggi di sole ----
   const keep = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
-  const mood = { dusk: keep.get('volo-ora') === 'tramonto', high: keep.get('volo-effetti', COARSE ? 'leggeri' : 'alti') === 'alti' };
+  const mood = { dusk: keep.get('volo-ora', 'tramonto') === 'tramonto', high: keep.get('volo-effetti', COARSE ? 'leggeri' : 'alti') === 'alti' };
   const sunDir = new C.Cartesian3(), sunUv = new C.Cartesian2(), hit = new C.Cartesian2();
   let glare = 0;
   const jet = { at: new C.Cartesian4(), f: new V(0, 0, 1), l: new V(1, 0, 0), sun: new V(0, 1, 0) };
@@ -81,7 +81,7 @@ async function init() {
   const rays = scene.postProcessStages.add(new C.PostProcessStage({
     fragmentShader: `
       uniform sampler2D colorTexture; uniform sampler2D depthTexture;
-      uniform vec2 sun; uniform float power; uniform float dusk; uniform float aspect;
+      uniform vec2 sun; uniform float power; uniform float dusk; uniform float aspect; uniform float full;
       uniform vec4 jet; uniform vec3 jetF; uniform vec3 jetL; uniform vec3 toSun; uniform float prop;
       in vec2 v_textureCoordinates;
       float sky(vec2 p) { return step(0.99999, czm_unpackDepth(texture(depthTexture, p))); }
@@ -118,7 +118,9 @@ async function init() {
           float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           vec2 stepv = (sun - uv) / 32.0;
           float sum = 0.0, w = 1.0, total = 0.0;
-          for (int i = 0; i < 32; i++) {
+          // effetti leggeri: solo il bagliore, senza cercare gli ostacoli lungo il raggio
+          if (full < 0.5) { sum = 0.2; total = 1.0; }
+          else for (int i = 0; i < 32; i++) {
             vec2 p = uv + stepv * (float(i) + jitter);
             vec2 d = (p - sun) * vec2(aspect, 1.0);
             float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
@@ -136,7 +138,7 @@ async function init() {
         }
         out_FragColor = vec4(col, c.a);
       }`,
-    uniforms: { prop: () => kind === 'elica' ? 1 : 0, jet: () => jet.at, jetF: () => jet.f, jetL: () => jet.l, toSun: () => jet.sun, sun: () => sunUv, power: () => glare, dusk: () => mood.dusk ? 1 : 0, aspect: () => scene.canvas.clientWidth / scene.canvas.clientHeight }
+    uniforms: { full: () => mood.high ? 1 : 0, prop: () => kind === 'elica' ? 1 : 0, jet: () => jet.at, jetF: () => jet.f, jetL: () => jet.l, toSun: () => jet.sun, sun: () => sunUv, power: () => glare, dusk: () => mood.dusk ? 1 : 0, aspect: () => scene.canvas.clientWidth / scene.canvas.clientHeight }
   }));
   function light() {
     viewer.clock.currentTime = C.JulianDate.fromIso8601(mood.dusk ? '2026-06-21T17:35:00Z' : '2026-06-21T16:15:00Z');
@@ -149,6 +151,17 @@ async function init() {
     $('o-fx').textContent = `Effetti: ${mood.high ? 'alti' : 'leggeri'}`;
   }
   const flip = k => { mood[k] = !mood[k]; keep.set('volo-ora', mood.dusk ? 'tramonto' : 'giorno'); keep.set('volo-effetti', mood.high ? 'alti' : 'leggeri'); light(); };
+  // cosa si vede in volo: chiave, etichetta, acceso sul telefono; sul PC parte tutto acceso
+  const PARTS = [['mappa', 'Mappa', 1], ['nome', 'Nome del luogo', 1], ['lista', 'Luoghi vicini', 0], ['strumenti', 'Velocità e altezza', 0], ['paesi', 'Nomi dei paesi', 0], ...(COARSE ? [['rallenta', 'Tasto Rallenta', 0], ['vista', 'Tasto Vista', 0]] : [])];
+  let shown = {};
+  try { shown = JSON.parse(keep.get('volo-mostra', '{}')) || {}; } catch { }
+  for (const [key, label, phone] of PARTS) {
+    const b = document.createElement('button'), set = v => { shown[key] = v; b.setAttribute('aria-pressed', v); document.body.classList.toggle(`no-${key}`, !v); };
+    b.textContent = label;
+    set(shown[key] ?? (!COARSE || !!phone));
+    b.onclick = () => { set(!shown[key]); keep.set('volo-mostra', JSON.stringify(shown)); };
+    $('show-list').append(b);
+  }
   $('o-time').onclick = () => flip('dusk');
   $('o-plane').onclick = () => {
     kind = kind === 'elica' ? 'caccia' : 'elica';
@@ -165,9 +178,9 @@ async function init() {
   function aimSun() {
     glare = 0;
     jet.at.w = 0;
-    if (!mood.high) return;
+    if (!mood.high && !mood.dusk) return;
     V.normalize(scene.context.uniformState.sunPositionWC, sunDir);
-    if (s.mode === 'fly' || s.mode === 'lift' || (s.mode === 'pause' && s.was === 'fly')) {
+    if (mood.high && (s.mode === 'fly' || s.mode === 'lift' || (s.mode === 'pause' && s.was === 'fly'))) {
       // tutto in coordinate della camera, come la profondità letta dallo shader
       const m = camera.viewMatrix, eye = (v, out) => C.Matrix4.multiplyByPointAsVector(m, v, out), p = C.Matrix4.multiplyByPoint(m, world(s.p), new V());
       C.Cartesian4.fromElements(p.x, p.y, p.z, 1, jet.at);
@@ -187,7 +200,7 @@ async function init() {
   cone.show = jetModel.show = propModel.show = false;
   let plane = kind === 'caccia' ? jetModel : propModel;
   const places = PLACES.map(([name, lon, lat]) => ({ name, p: local(lon, lat, 0) }));
-  const start = local(...START), towns = [['Empoli', HOME[0], HOME[1]], ...TOWNS].map(([name, lon, lat, h = 140]) => {
+  const origin = () => local(...(mood.dusk ? EVENING : START)), start = origin(), towns = [['Empoli', HOME[0], HOME[1]], ...TOWNS].map(([name, lon, lat, h = 140]) => {
     const el = document.createElement('div');
     el.className = 'town';
     $('hud').append(el);
@@ -317,7 +330,8 @@ async function init() {
     sound();
     keys.clear();
     Object.assign(s, { crashes: 0, wait: 0, mode: 'fly' });
-    place(start, heading(start, V.ZERO));
+    const from = origin();
+    place(from, heading(from, V.ZERO));
     $('panel').hidden = true;
     $('hud').hidden = false;
     ghost = null;
@@ -328,7 +342,7 @@ async function init() {
     note('Buon volo!');
   }
   const active = () => ['fly', 'air', 'walk', 'lift'].includes(s.mode);
-  const buttons = (a, fa, b, fb) => { $('opts').hidden = false; $('main').textContent = a; $('main').onclick = fa; $('other').hidden = !b; $('other').textContent = b || ''; $('other').onclick = fb; $('buttons').hidden = false; $('main').focus(); };
+  const buttons = (a, fa, b, fb) => { $('opts').hidden = $('show').hidden = false; $('main').textContent = a; $('main').onclick = fa; $('other').hidden = !b; $('other').textContent = b || ''; $('other').onclick = fb; $('buttons').hidden = false; $('main').focus(); };
   const menu = () => buttons('Vola', begin);
   function pause() {
     if (!active()) return;
@@ -487,7 +501,7 @@ async function init() {
     }
   }
   function walk(dt) {
-    const a = axis(), run = on('ShiftLeft', 'ShiftRight');
+    const a = axis(), run = on('ShiftLeft', 'ShiftRight') || Math.hypot(stick.x, stick.y) > 0.95; // sul telefono si corre spingendo la leva fino in fondo
     man.yaw += a.x * 2.3 * dt;
     man.v += (a.y * (a.y < 0 ? 2.5 : run ? 9.5 : 4.5) - man.v) * ease(9, dt);
     const d = man.v * dt;
@@ -652,6 +666,12 @@ async function init() {
   const far = d => d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
   function navigate(dt) {
     const me = who(), yaw = s.mode === 'fly' ? s.yaw : man.yaw, box = dial.clientWidth, dpr = Math.min(devicePixelRatio, 2);
+    if ((listT -= dt) <= 0) {
+      listT = 0.4;
+      closest = places.map(p => ({ ...p, d: Math.hypot(p.p.x - me.x, p.p.y - me.y) })).sort((a, b) => a.d - b.d).slice(0, 4);
+      rows.forEach((li, i) => { li.children[1].textContent = closest[i].name; li.children[2].textContent = far(closest[i].d); });
+    }
+    rows.forEach((li, i) => { const p = closest[i].p; li.firstElementChild.style.transform = `rotate(${Math.atan2(p.x - me.x, p.y - me.y) - yaw}rad)`; });
     if (!box) return;
     if (dial.width !== box * dpr) dial.width = dial.height = box * dpr;
     const goal = s.mode === 'walk' ? 180 : s.mode === 'air' ? 400 : clamp(s.v * 14, 600, 2600);
@@ -686,12 +706,6 @@ async function init() {
     pen.beginPath(); pen.arc(nx, ny, 8, 0, 7); pen.fillStyle = '#141414'; pen.fill();
     pen.fillStyle = '#ffffff'; pen.font = '700 11px "JetBrains Mono", monospace'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText('N', nx, ny + 0.5);
     pen.restore();
-    if ((listT -= dt) <= 0) {
-      listT = 0.4;
-      closest = places.map(p => ({ ...p, d: Math.hypot(p.p.x - me.x, p.p.y - me.y) })).sort((a, b) => a.d - b.d).slice(0, 4);
-      rows.forEach((li, i) => { li.children[1].textContent = closest[i].name; li.children[2].textContent = far(closest[i].d); });
-    }
-    rows.forEach((li, i) => { const p = closest[i].p; li.firstElementChild.style.transform = `rotate(${Math.atan2(p.x - me.x, p.y - me.y) - yaw}rad)`; });
   }
 
   // il campo visivo si apre con la velocità
@@ -704,9 +718,9 @@ async function init() {
     if ($('act').dataset.t !== labels) { $('act').dataset.t = labels; $('act').hidden = !labels; $('act').textContent = labels + (COARSE ? '' : ' [B]'); }
     if (COARSE) {
       $('touch').hidden = !active();
-      $('t1').hidden = $('t2').hidden = s.mode !== 'fly' && s.mode !== 'walk';
+      $('t1').hidden = s.mode !== 'fly' && s.mode !== 'walk';
+      $('t2').hidden = s.mode !== 'fly';
       $('t1').textContent = s.mode === 'walk' ? 'Salta' : 'Gas';
-      $('t2').textContent = s.mode === 'walk' ? 'Corri' : 'Rallenta';
     }
     if (s.mode === 'air' || s.mode === 'walk' || s.mode === 'lift') {
       ({ air, walk, lift })[s.mode](dt);
@@ -731,8 +745,8 @@ async function init() {
     else if (s.mode === 'crash' && (s.wait -= dt) <= 0) respawn();
     else if (s.mode === 'menu') {
       // il menu guarda dal punto di partenza, così la città lungo il percorso è già caricata
-      const y = heading(start, V.ZERO);
-      camera.setView({ destination: world(new V(start.x - Math.sin(y) * 19, start.y - Math.cos(y) * 19, start.z + 5.5)), orientation: { direction: dir(V.normalize(new V(Math.sin(y), Math.cos(y), -0.13), new V())), up: dir(new V(0, 0, 1)) } });
+      const from = origin(), y = heading(from, V.ZERO);
+      camera.setView({ destination: world(new V(from.x - Math.sin(y) * 19, from.y - Math.cos(y) * 19, from.z + 5.5)), orientation: { direction: dir(V.normalize(new V(Math.sin(y), Math.cos(y), -0.13), new V())), up: dir(new V(0, 0, 1)) } });
       return;
     }
     if (s.mode !== 'fly') return;

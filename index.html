@@ -6,7 +6,7 @@
 <title>Volo su Empoli</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Widgets/widgets.css">
-<link rel="stylesheet" href="volo.css?v=2">
+<link rel="stylesheet" href="volo.css?v=3">
 </head>
 <body>
 <div id="map"></div>
@@ -19,8 +19,8 @@
 <button id="act" class="btn" tabindex="-1" hidden></button>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
-  <button id="t1" class="btn" tabindex="-1"></button><button id="t2" class="btn" tabindex="-1"></button>
-  <button id="t-view" class="btn" tabindex="-1">Vista</button><button id="t-pause" class="btn" tabindex="-1">Pausa</button>
+  <button id="t1" class="btn" tabindex="-1"></button><button id="t2" class="btn" tabindex="-1">Rallenta</button>
+  <button id="t-view" class="btn" tabindex="-1">Vista</button><button id="t-pause" class="btn" tabindex="-1" aria-label="Menu">☰</button>
 </div>
 <div id="flash"></div>
 <div id="note"></div>
@@ -29,15 +29,16 @@
   <p id="text">Carico la città…</p>
   <div id="buttons" hidden><button id="main"></button><button id="other" hidden></button></div>
   <div id="opts" hidden><button id="o-plane"></button><button id="o-time"></button><button id="o-fx"></button></div>
+  <details id="show" hidden><summary>Cosa mostrare sullo schermo</summary><div id="show-list"></div></details>
   <dl id="keys">
     <dt>← →</dt><dd>vira</dd><dt>↑ ↓</dt><dd>sali e scendi, a piedi avanti e indietro</dd><dt>Spazio</dt><dd>gas e fumo tricolore, a piedi salta</dd><dt>Maiusc</dt><dd>rallenta, a piedi corri</dd>
     <dt>B</dt><dd>buttati col paracadute, da terra richiama l'aereo</dd><dt>Mouse</dt><dd>trascina per guardarti intorno a piedi</dd>
     <dt>C</dt><dd>cambia vista</dd><dt>T</dt><dd>giorno o tramonto</dd><dt>I</dt><dd>inverti sali e scendi</dd><dt>M</dt><dd>audio</dd><dt>Esc</dt><dd>pausa</dd>
   </dl>
-  <p id="tips" hidden>Leva a sinistra per pilotare e camminare. Pulsanti a destra per gas, salto, paracadute e per richiamare l'aereo. A piedi, trascina sullo schermo per guardarti intorno.</p>
+  <p id="tips" hidden>Leva a sinistra per pilotare e camminare: spingila fino in fondo per correre. A piedi, trascina sullo schermo per guardarti intorno. ☰ apre questo menu.</p>
   <p id="src">Posizioni dei luoghi: © OpenStreetMap contributors</p>
 </div>
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.148/Build/Cesium/Cesium.js"></script>
-<script type="module" src="volo.js?v=2"></script>
+<script type="module" src="volo.js?v=3"></script>
 </body>
 </html>
